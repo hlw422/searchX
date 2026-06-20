@@ -1,0 +1,235 @@
+{
+  "settings": {
+    "number_of_shards": 5,
+    "number_of_replicas": 1,
+    "refresh_interval": "1s",
+    "analysis": {
+      "analyzer": {
+        "ik_max_analyzer": {
+          "type": "custom",
+          "tokenizer": "ik_max_word",
+          "filter": ["lowercase"]
+        },
+        "ik_smart_analyzer": {
+          "type": "custom",
+          "tokenizer": "ik_smart",
+          "filter": ["lowercase"]
+        },
+        "pinyin_analyzer": {
+          "type": "custom",
+          "tokenizer": "ik_max_word",
+          "filter": ["pinyin_filter", "lowercase"]
+        },
+        "pinyin_search_analyzer": {
+          "type": "custom",
+          "tokenizer": "keyword",
+          "filter": ["pinyin_filter", "lowercase"]
+        },
+        "edge_ngram_analyzer": {
+          "type": "custom",
+          "tokenizer": "edge_ngram_tokenizer",
+          "filter": ["lowercase"]
+        },
+        "autocomplete_analyzer": {
+          "type": "custom",
+          "tokenizer": "ik_max_word",
+          "filter": ["edge_ngram_filter", "lowercase"]
+        },
+        "synonym_analyzer": {
+          "type": "custom",
+          "tokenizer": "ik_smart",
+          "filter": ["synonym_filter", "lowercase"]
+        }
+      },
+      "tokenizer": {
+        "edge_ngram_tokenizer": {
+          "type": "edge_ngram",
+          "min_gram": 1,
+          "max_gram": 20,
+          "token_chars": ["letter", "digit"]
+        }
+      },
+      "filter": {
+        "pinyin_filter": {
+          "type": "pinyin",
+          "keep_full_pinyin": true,
+          "keep_joined_full_pinyin": true,
+          "keep_original": true,
+          "limit_first_letter_length": 16,
+          "remove_duplicated_term": true
+        },
+        "edge_ngram_filter": {
+          "type": "edge_ngram",
+          "min_gram": 1,
+          "max_gram": 20
+        },
+        "synonym_filter": {
+          "type": "synonym",
+          "synonyms": [
+            "golang,go,Go语言",
+            "javascript,js,JS",
+            "typescript,ts,TS",
+            "python,py,Python",
+            "database,db,数据库",
+            "elasticsearch,es,搜索引擎"
+          ]
+        }
+      }
+    }
+  },
+  "mappings": {
+    "properties": {
+      "id": {
+        "type": "keyword"
+      },
+      "uuid": {
+        "type": "keyword"
+      },
+      "title": {
+        "type": "text",
+        "analyzer": "ik_max_analyzer",
+        "search_analyzer": "ik_smart_analyzer",
+        "fields": {
+          "pinyin": {
+            "type": "text",
+            "analyzer": "pinyin_analyzer",
+            "search_analyzer": "pinyin_search_analyzer"
+          },
+          "autocomplete": {
+            "type": "text",
+            "analyzer": "autocomplete_analyzer",
+            "search_analyzer": "ik_smart_analyzer"
+          },
+          "keyword": {
+            "type": "keyword"
+          }
+        }
+      },
+      "summary": {
+        "type": "text",
+        "analyzer": "ik_max_analyzer",
+        "search_analyzer": "ik_smart_analyzer"
+      },
+      "content": {
+        "type": "text",
+        "analyzer": "ik_max_analyzer",
+        "search_analyzer": "ik_smart_analyzer"
+      },
+      "content_type": {
+        "type": "keyword"
+      },
+      "status": {
+        "type": "keyword"
+      },
+      "visibility": {
+        "type": "keyword"
+      },
+      "author": {
+        "properties": {
+          "id": {
+            "type": "keyword"
+          },
+          "name": {
+            "type": "text",
+            "fields": {
+              "keyword": {
+                "type": "keyword"
+              }
+            }
+          },
+          "avatar": {
+            "type": "keyword",
+            "index": false
+          }
+        }
+      },
+      "category": {
+        "properties": {
+          "id": {
+            "type": "keyword"
+          },
+          "name": {
+            "type": "text",
+            "fields": {
+              "keyword": {
+                "type": "keyword"
+              }
+            }
+          },
+          "path": {
+            "type": "keyword"
+          }
+        }
+      },
+      "tags": {
+        "type": "keyword"
+      },
+      "tags_text": {
+        "type": "text",
+        "analyzer": "ik_max_analyzer",
+        "fields": {
+          "pinyin": {
+            "type": "text",
+            "analyzer": "pinyin_analyzer"
+          }
+        }
+      },
+      "source_url": {
+        "type": "keyword",
+        "index": false
+      },
+      "featured_image": {
+        "type": "keyword",
+        "index": false
+      },
+      "word_count": {
+        "type": "integer"
+      },
+      "reading_time": {
+        "type": "integer"
+      },
+      "view_count": {
+        "type": "long"
+      },
+      "like_count": {
+        "type": "long"
+      },
+      "comment_count": {
+        "type": "long"
+      },
+      "share_count": {
+        "type": "long"
+      },
+      "favorite_count": {
+        "type": "long"
+      },
+      "hot_score": {
+        "type": "float"
+      },
+      "is_featured": {
+        "type": "boolean"
+      },
+      "is_sticky": {
+        "type": "boolean"
+      },
+      "language": {
+        "type": "keyword"
+      },
+      "embedding": {
+        "type": "dense_vector",
+        "dims": 1024,
+        "index": true,
+        "similarity": "cosine"
+      },
+      "published_at": {
+        "type": "date"
+      },
+      "created_at": {
+        "type": "date"
+      },
+      "updated_at": {
+        "type": "date"
+      }
+    }
+  }
+}

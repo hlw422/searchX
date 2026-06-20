@@ -1,0 +1,225 @@
+syntax = "proto3";
+
+package searchx.user.v1;
+
+option go_package = "github.com/searchx/searchx/api/proto/user/v1";
+
+import "google/protobuf/timestamp.proto";
+
+// UserService defines the user service
+service UserService {
+  // Register registers a new user
+  rpc Register(RegisterRequest) returns (RegisterResponse);
+
+  // Login authenticates a user
+  rpc Login(LoginRequest) returns (LoginResponse);
+
+  // RefreshToken refreshes the access token
+  rpc RefreshToken(RefreshTokenRequest) returns (RefreshTokenResponse);
+
+  // GetProfile returns the user profile
+  rpc GetProfile(GetProfileRequest) returns (GetProfileResponse);
+
+  // UpdateProfile updates the user profile
+  rpc UpdateProfile(UpdateProfileRequest) returns (UpdateProfileResponse);
+
+  // ChangePassword changes the user password
+  rpc ChangePassword(ChangePasswordRequest) returns (ChangePasswordResponse);
+
+  // GetUser returns a user by ID
+  rpc GetUser(GetUserRequest) returns (GetUserResponse);
+
+  // ListUsers returns a list of users
+  rpc ListUsers(ListUsersRequest) returns (ListUsersResponse);
+
+  // UpdateUserStatus updates the user status
+  rpc UpdateUserStatus(UpdateUserStatusRequest) returns (UpdateUserStatusResponse);
+
+  // UpdateUserRole updates the user role
+  rpc UpdateUserRole(UpdateUserRoleRequest) returns (UpdateUserRoleResponse);
+
+  // GetNotifications returns notifications for a user
+  rpc GetNotifications(GetNotificationsRequest) returns (GetNotificationsResponse);
+
+  // MarkNotificationAsRead marks a notification as read
+  rpc MarkNotificationAsRead(MarkNotificationAsReadRequest) returns (MarkNotificationAsReadResponse);
+}
+
+message RegisterRequest {
+  string username = 1;
+  string email = 2;
+  string password = 3;
+  string nickname = 4;
+}
+
+message RegisterResponse {
+  User user = 1;
+  TokenResponse tokens = 2;
+}
+
+message LoginRequest {
+  string username = 1;
+  string password = 2;
+}
+
+message LoginResponse {
+  User user = 1;
+  TokenResponse tokens = 2;
+}
+
+message RefreshTokenRequest {
+  string refresh_token = 1;
+}
+
+message RefreshTokenResponse {
+  TokenResponse tokens = 1;
+}
+
+message GetProfileRequest {
+  int64 user_id = 1;
+}
+
+message GetProfileResponse {
+  User user = 1;
+}
+
+message UpdateProfileRequest {
+  int64 user_id = 1;
+  string nickname = 2;
+  string avatar = 3;
+  string bio = 4;
+}
+
+message UpdateProfileResponse {
+  User user = 1;
+}
+
+message ChangePasswordRequest {
+  int64 user_id = 1;
+  string old_password = 2;
+  string new_password = 3;
+}
+
+message ChangePasswordResponse {
+  bool success = 1;
+}
+
+message GetUserRequest {
+  int64 user_id = 1;
+}
+
+message GetUserResponse {
+  User user = 1;
+}
+
+message ListUsersRequest {
+  int32 page = 1;
+  int32 size = 2;
+  string status = 3;
+  string role = 4;
+  string keyword = 5;
+}
+
+message ListUsersResponse {
+  repeated User users = 1;
+  int64 total = 2;
+  int32 page = 3;
+  int32 size = 4;
+}
+
+message UpdateUserStatusRequest {
+  int64 user_id = 1;
+  int32 status = 2;
+}
+
+message UpdateUserStatusResponse {
+  bool success = 1;
+}
+
+message UpdateUserRoleRequest {
+  int64 user_id = 1;
+  string role = 2;
+}
+
+message UpdateUserRoleResponse {
+  bool success = 1;
+}
+
+message GetNotificationsRequest {
+  int64 user_id = 1;
+  int32 page = 2;
+  int32 size = 3;
+  bool unread_only = 4;
+}
+
+message GetNotificationsResponse {
+  repeated Notification notifications = 1;
+  int64 total = 2;
+  int32 unread_count = 3;
+}
+
+message MarkNotificationAsReadRequest {
+  int64 notification_id = 1;
+  int64 user_id = 2;
+}
+
+message MarkNotificationAsReadResponse {
+  bool success = 1;
+}
+
+message User {
+  int64 id = 1;
+  string uuid = 2;
+  string username = 3;
+  string email = 4;
+  string phone = 5;
+  string nickname = 6;
+  string avatar = 7;
+  string bio = 8;
+  int32 status = 9;
+  string role = 10;
+  google.protobuf.Timestamp last_login_at = 11;
+  int32 login_count = 12;
+  google.protobuf.Timestamp created_at = 13;
+  google.protobuf.Timestamp updated_at = 14;
+  repeated Role roles = 15;
+  repeated Permission permissions = 16;
+}
+
+message Role {
+  int64 id = 1;
+  string name = 2;
+  string display_name = 3;
+  string description = 4;
+  bool is_system = 5;
+  google.protobuf.Timestamp created_at = 6;
+  google.protobuf.Timestamp updated_at = 7;
+  repeated Permission permissions = 8;
+}
+
+message Permission {
+  int64 id = 1;
+  int64 role_id = 2;
+  string permission = 3;
+  string resource_type = 4;
+  google.protobuf.Timestamp created_at = 5;
+}
+
+message TokenResponse {
+  string access_token = 1;
+  string refresh_token = 2;
+  string token_type = 3;
+  int32 expires_in = 4;
+}
+
+message Notification {
+  int64 id = 1;
+  int64 user_id = 2;
+  string type = 3;
+  string title = 4;
+  string content = 5;
+  string data = 6;
+  bool is_read = 7;
+  google.protobuf.Timestamp read_at = 8;
+  google.protobuf.Timestamp created_at = 9;
+}

@@ -1,0 +1,309 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: searchx-config
+  namespace: searchx
+  labels:
+    app.kubernetes.io/name: searchx
+    app.kubernetes.io/component: config
+data:
+  config.yaml: |
+    # SearchX Configuration for Kubernetes
+    
+    server:
+      http_port: 8080
+      grpc_port: 50050
+      metrics_port: 9090
+      health_port: 9090
+    
+    database:
+      driver: mysql
+      host: searchx-mysql.searchx.svc.cluster.local
+      port: 3306
+      username: searchx
+      password: ${MYSQL_PASSWORD}
+      database: searchx
+      max_idle_conns: 10
+      max_open_conns: 100
+      conn_max_lifetime: 3600
+    
+    redis:
+      host: searchx-redis.searchx.svc.cluster.local
+      port: 6379
+      password: ${REDIS_PASSWORD}
+      db: 0
+      pool_size: 10
+      min_idle_conns: 5
+    
+    elasticsearch:
+      addresses:
+        - http://searchx-elasticsearch.searchx.svc.cluster.local:9200
+      username: ""
+      password: ""
+      sniff_enabled: false
+      healthcheck_enabled: true
+    
+    kafka:
+      brokers:
+        - searchx-kafka.searchx.svc.cluster.local:9092
+      group_id: searchx-group
+      client_id: searchx-client
+      topics:
+        content_events: content-events
+        user_events: user-events
+        search_events: search-events
+        index_events: index-events
+    
+    minio:
+      endpoint: searchx-minio.searchx.svc.cluster.local:9000
+      access_key: ${MINIO_ACCESS_KEY}
+      secret_key: ${MINIO_SECRET_KEY}
+      bucket_name: searchx
+      use_ssl: false
+    
+    jwt:
+      secret: ${JWT_SECRET}
+      access_token_ttl: 15m
+      refresh_token_ttl: 168h
+    
+    logger:
+      level: info
+      format: json
+      output: stdout
+    
+    metrics:
+      enabled: true
+      path: /metrics
+      port: 9090
+    
+    tracing:
+      enabled: true
+      jaeger:
+        endpoint: http://jaeger-collector.searchx-monitoring.svc.cluster.local:14268/api/traces
+        sampler_type: const
+        sampler_param: 1
+    
+    ai:
+      embedding:
+        model: text-embedding-ada-002
+        dimension: 1536
+      vector_db:
+        type: elasticsearch
+        index: vectors
+    
+    notification:
+      email:
+        host: smtp.example.com
+        port: 587
+        username: ""
+        password: ""
+        from: noreply@searchx.com
+      sms:
+        provider: twilio
+        account_sid: ""
+        auth_token: ""
+        from: ""
+    
+    # Service-specific configurations
+    services:
+      gateway:
+        http_port: 8080
+        grpc_port: 50050
+        metrics_port: 9090
+      user:
+        http_port: 8081
+        metrics_port: 9090
+      search:
+        http_port: 8082
+        metrics_port: 9090
+      index:
+        http_port: 8083
+        metrics_port: 9090
+      crawler:
+        http_port: 8084
+        metrics_port: 9090
+      content:
+        http_port: 8085
+        metrics_port: 9090
+      recommend:
+        http_port: 8086
+        metrics_port: 9090
+      analytics:
+        http_port: 8087
+        metrics_port: 9090
+      ai:
+        http_port: 8088
+        metrics_port: 9090
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: prometheus-config
+  namespace: searchx-monitoring
+  labels:
+    app.kubernetes.io/name: prometheus
+    app.kubernetes.io/component: config
+data:
+  prometheus.yml: |
+    global:
+      scrape_interval: 15s
+      evaluation_interval: 15s
+    
+    scrape_configs:
+      - job_name: 'prometheus'
+        static_configs:
+          - targets: ['localhost:9090']
+      
+      - job_name: 'searchx-gateway'
+        static_configs:
+          - targets: ['searchx-gateway.searchx.svc.cluster.local:9090']
+        metrics_path: '/metrics'
+      
+      - job_name: 'searchx-user-service'
+        static_configs:
+          - targets: ['searchx-user-service.searchx.svc.cluster.local:9090']
+        metrics_path: '/metrics'
+      
+      - job_name: 'searchx-search-service'
+        static_configs:
+          - targets: ['searchx-search-service.searchx.svc.cluster.local:9090']
+        metrics_path: '/metrics'
+      
+      - job_name: 'searchx-index-service'
+        static_configs:
+          - targets: ['searchx-index-service.searchx.svc.cluster.local:9090']
+        metrics_path: '/metrics'
+      
+      - job_name: 'searchx-crawler-service'
+        static_configs:
+          - targets: ['searchx-crawler-service.searchx.svc.cluster.local:9090']
+        metrics_path: '/metrics'
+      
+      - job_name: 'searchx-content-service'
+        static_configs:
+          - targets: ['searchx-content-service.searchx.svc.cluster.local:9090']
+        metrics_path: '/metrics'
+      
+      - job_name: 'searchx-recommend-service'
+        static_configs:
+          - targets: ['searchx-recommend-service.searchx.svc.cluster.local:9090']
+        metrics_path: '/metrics'
+      
+      - job_name: 'searchx-analytics-service'
+        static_configs:
+          - targets: ['searchx-analytics-service.searchx.svc.cluster.local:9090']
+        metrics_path: '/metrics'
+      
+      - job_name: 'searchx-ai-service'
+        static_configs:
+          - targets: ['searchx-ai-service.searchx.svc.cluster.local:9090']
+        metrics_path: '/metrics'
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-datasource
+  namespace: searchx-monitoring
+  labels:
+    app.kubernetes.io/name: grafana
+    app.kubernetes.io/component: datasource
+data:
+  prometheus.yaml: |
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        type: prometheus
+        access: proxy
+        url: http://searchx-prometheus.searchx-monitoring.svc.cluster.local:9090
+        isDefault: true
+        editable: true
+        jsonData:
+          timeInterval: '15s'
+          httpMethod: POST
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-provider
+  namespace: searchx-monitoring
+  labels:
+    app.kubernetes.io/name: grafana
+    app.kubernetes.io/component: dashboard-provider
+data:
+  dashboards.yaml: |
+    apiVersion: 1
+    providers:
+      - name: 'SearchX'
+        orgId: 1
+        folder: 'SearchX'
+        type: file
+        disableDeletion: false
+        editable: true
+        updateIntervalSeconds: 10
+        allowUiUpdates: true
+        options:
+          path: /etc/grafana/provisioning/dashboards
+          foldersFromFilesStructure: true
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: searchx-nginx-config
+  namespace: searchx
+  labels:
+    app.kubernetes.io/name: searchx
+    app.kubernetes.io/component: nginx
+data:
+  nginx.conf: |
+    server {
+        listen 80;
+        server_name localhost;
+        root /usr/share/nginx/html;
+        index index.html;
+    
+        # Gzip compression
+        gzip on;
+        gzip_vary on;
+        gzip_min_length 1024;
+        gzip_proxied expired no-cache no-store private auth;
+        gzip_types text/plain text/css text/xml text/javascript application/javascript application/x-javascript application/xml application/json;
+        gzip_disable "MSIE [1-6]\.";
+    
+        # Security headers
+        add_header X-Frame-Options "SAMEORIGIN" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header X-XSS-Protection "1; mode=block" always;
+        add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    
+        # Cache static assets
+        location ~* \.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot)$ {
+            expires 1y;
+            add_header Cache-Control "public, immutable";
+            try_files $uri =404;
+        }
+    
+        # Handle API proxy
+        location /api/ {
+            proxy_pass http://searchx-gateway.searchx.svc.cluster.local:8080/;
+            proxy_http_version 1.1;
+            proxy_set_header Upgrade $http_upgrade;
+            proxy_set_header Connection 'upgrade';
+            proxy_set_header Host $host;
+            proxy_set_header X-Real-IP $remote_addr;
+            proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+            proxy_set_header X-Forwarded-Proto $scheme;
+            proxy_cache_bypass $http_upgrade;
+        }
+    
+        # Handle SPA routing
+        location / {
+            try_files $uri $uri/ /index.html;
+        }
+    
+        # Disable dotfiles
+        location ~ /\. {
+            deny all;
+            access_log off;
+            log_not_found off;
+        }
+    }

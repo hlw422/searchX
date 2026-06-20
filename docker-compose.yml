@@ -1,0 +1,405 @@
+services:
+  # MySQL
+  mysql:
+    image: mysql:8.0
+    container_name: searchx-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-password}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-searchx}
+      MYSQL_USER: ${MYSQL_USER:-searchx}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-searchx123}
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./migrations:/docker-entrypoint-initdb.d
+    networks:
+      - searchx-network
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Redis
+  redis:
+    image: redis:7-alpine
+    container_name: searchx-redis
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-}
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - searchx-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Elasticsearch
+  elasticsearch:
+    image: elasticsearch:8.14.0
+    container_name: searchx-elasticsearch
+    environment:
+      - discovery.type=single-node
+      - xpack.security.enabled=false
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+    ports:
+      - "${ES_PORT:-9200}:9200"
+    volumes:
+      - elasticsearch_data:/usr/share/elasticsearch/data
+    networks:
+      - searchx-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9200/_cluster/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # Kafka
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: searchx-kafka
+    depends_on:
+      - zookeeper
+    ports:
+      - "${KAFKA_PORT:-9092}:9092"
+      - "9093:9093"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,PLAINTEXT_HOST://0.0.0.0:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:9093
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    networks:
+      - searchx-network
+    healthcheck:
+      test: ["CMD", "kafka-broker-api-versions", "--bootstrap-server", "localhost:9092"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # Zookeeper
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: searchx-zookeeper
+    ports:
+      - "${ZOOKEEPER_PORT:-2181}:2181"
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    volumes:
+      - zookeeper_data:/var/lib/zookeeper/data
+    networks:
+      - searchx-network
+
+  # MinIO
+  minio:
+    image: minio/minio:latest
+    container_name: searchx-minio
+    command: server /data --console-address ":9001"
+    ports:
+      - "${MINIO_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minioadmin}
+    volumes:
+      - minio_data:/data
+    networks:
+      - searchx-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+
+  # Gateway Service
+  gateway:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: gateway
+        SERVICE_PORT: "8080"
+    container_name: searchx-gateway
+    ports:
+      - "${GATEWAY_PORT:-8080}:8080"
+      - "${GATEWAY_GRPC_PORT:-50050}:50050"
+    environment:
+      - CONFIG_PATH=/app/config.yaml
+    volumes:
+      - ./config.docker.yaml:/app/config.yaml
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+    networks:
+      - searchx-network
+    restart: unless-stopped
+
+  # User Service
+  user-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: user-service
+        SERVICE_PORT: "8081"
+    container_name: searchx-user-service
+    ports:
+      - "${USER_SERVICE_PORT:-8081}:8081"
+    environment:
+      - CONFIG_PATH=/app/config.yaml
+    volumes:
+      - ./config.docker.yaml:/app/config.yaml
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - searchx-network
+    restart: unless-stopped
+
+  # Search Service
+  search-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: search-service
+        SERVICE_PORT: "8082"
+    container_name: searchx-search-service
+    ports:
+      - "${SEARCH_SERVICE_PORT:-8082}:8082"
+    environment:
+      - CONFIG_PATH=/app/config.yaml
+    volumes:
+      - ./config.docker.yaml:/app/config.yaml
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - searchx-network
+    restart: unless-stopped
+
+  # Index Service
+  index-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: index-service
+        SERVICE_PORT: "8083"
+    container_name: searchx-index-service
+    ports:
+      - "${INDEX_SERVICE_PORT:-8083}:8083"
+    environment:
+      - CONFIG_PATH=/app/config.yaml
+    volumes:
+      - ./config.docker.yaml:/app/config.yaml
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    networks:
+      - searchx-network
+    restart: unless-stopped
+
+  # Crawler Service
+  crawler-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: crawler-service
+        SERVICE_PORT: "8084"
+    container_name: searchx-crawler-service
+    ports:
+      - "${CRAWLER_SERVICE_PORT:-8084}:8084"
+    environment:
+      - CONFIG_PATH=/app/config.yaml
+    volumes:
+      - ./config.docker.yaml:/app/config.yaml
+    depends_on:
+      kafka:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    networks:
+      - searchx-network
+    restart: unless-stopped
+
+  # Content Service
+  content-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: content-service
+        SERVICE_PORT: "8085"
+    container_name: searchx-content-service
+    ports:
+      - "${CONTENT_SERVICE_PORT:-8085}:8085"
+    environment:
+      - CONFIG_PATH=/app/config.yaml
+    volumes:
+      - ./config.docker.yaml:/app/config.yaml
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - searchx-network
+    restart: unless-stopped
+
+  # Recommend Service
+  recommend-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: recommend-service
+        SERVICE_PORT: "8086"
+    container_name: searchx-recommend-service
+    ports:
+      - "${RECOMMEND_SERVICE_PORT:-8086}:8086"
+    environment:
+      - CONFIG_PATH=/app/config.yaml
+    volumes:
+      - ./config.docker.yaml:/app/config.yaml
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - searchx-network
+    restart: unless-stopped
+
+  # Analytics Service
+  analytics-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: analytics-service
+        SERVICE_PORT: "8087"
+    container_name: searchx-analytics-service
+    ports:
+      - "${ANALYTICS_SERVICE_PORT:-8087}:8087"
+    environment:
+      - CONFIG_PATH=/app/config.yaml
+    volumes:
+      - ./config.docker.yaml:/app/config.yaml
+    depends_on:
+      mysql:
+        condition: service_healthy
+      elasticsearch:
+        condition: service_healthy
+    networks:
+      - searchx-network
+    restart: unless-stopped
+
+  # AI Service
+  ai-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: ai-service
+        SERVICE_PORT: "8088"
+    container_name: searchx-ai-service
+    ports:
+      - "${AI_SERVICE_PORT:-8088}:8088"
+    environment:
+      - CONFIG_PATH=/app/config.yaml
+    volumes:
+      - ./config.docker.yaml:/app/config.yaml
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    networks:
+      - searchx-network
+    restart: unless-stopped
+
+  # Frontend - Search UI
+  search-ui:
+    build:
+      context: ./frontend/search-ui
+      dockerfile: Dockerfile
+    container_name: searchx-search-ui
+    ports:
+      - "${SEARCH_UI_PORT:-3000}:80"
+    networks:
+      - searchx-network
+    restart: unless-stopped
+
+  # Frontend - Admin UI
+  admin-ui:
+    build:
+      context: ./frontend/admin-ui
+      dockerfile: Dockerfile
+    container_name: searchx-admin-ui
+    ports:
+      - "${ADMIN_UI_PORT:-3001}:80"
+    networks:
+      - searchx-network
+    restart: unless-stopped
+
+  # Monitoring - Prometheus
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: searchx-prometheus
+    ports:
+      - "${PROMETHEUS_PORT:-9090}:9090"
+    volumes:
+      - ./deployments/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    networks:
+      - searchx-network
+    restart: unless-stopped
+
+  # Monitoring - Grafana
+  grafana:
+    image: grafana/grafana:latest
+    container_name: searchx-grafana
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD:-admin}
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./deployments/grafana/dashboards:/etc/grafana/provisioning/dashboards
+      - ./deployments/grafana/datasources:/etc/grafana/provisioning/datasources
+    networks:
+      - searchx-network
+    restart: unless-stopped
+
+volumes:
+  mysql_data:
+  redis_data:
+  elasticsearch_data:
+  kafka_data:
+  zookeeper_data:
+  minio_data:
+  prometheus_data:
+  grafana_data:
+
+networks:
+  searchx-network:
+    driver: bridge

@@ -1,0 +1,121 @@
+syntax = "proto3";
+
+package searchx.notification.v1;
+
+option go_package = "github.com/searchx/searchx/api/proto/notification/v1";
+
+import "google/protobuf/timestamp.proto";
+
+// NotificationService defines the notification service
+service NotificationService {
+  // SendNotification sends a notification to a user
+  rpc SendNotification(SendNotificationRequest) returns (SendNotificationResponse);
+
+  // SendBulkNotification sends notifications to multiple users
+  rpc SendBulkNotification(SendBulkNotificationRequest) returns (SendBulkNotificationResponse);
+
+  // GetNotifications returns notifications for a user
+  rpc GetNotifications(GetNotificationsRequest) returns (GetNotificationsResponse);
+
+  // MarkAsRead marks a notification as read
+  rpc MarkAsRead(MarkAsReadRequest) returns (MarkAsReadResponse);
+
+  // MarkAllAsRead marks all notifications as read for a user
+  rpc MarkAllAsRead(MarkAllAsReadRequest) returns (MarkAllAsReadResponse);
+
+  // DeleteNotification deletes a notification
+  rpc DeleteNotification(DeleteNotificationRequest) returns (DeleteNotificationResponse);
+
+  // GetUnreadCount returns the count of unread notifications
+  rpc GetUnreadCount(GetUnreadCountRequest) returns (GetUnreadCountResponse);
+}
+
+message SendNotificationRequest {
+  int64 user_id = 1;
+  string type = 2;
+  string title = 3;
+  string content = 4;
+  string data = 5;
+  string channel = 6;
+}
+
+message SendNotificationResponse {
+  int64 notification_id = 1;
+  bool success = 2;
+}
+
+message SendBulkNotificationRequest {
+  repeated int64 user_ids = 1;
+  string type = 2;
+  string title = 3;
+  string content = 4;
+  string data = 5;
+  string channel = 6;
+}
+
+message SendBulkNotificationResponse {
+  bool success = 1;
+  int32 sent_count = 2;
+  int32 failed_count = 3;
+}
+
+message GetNotificationsRequest {
+  int64 user_id = 1;
+  int32 page = 2;
+  int32 size = 3;
+  bool unread_only = 4;
+  string type = 5;
+}
+
+message GetNotificationsResponse {
+  repeated Notification notifications = 1;
+  int64 total = 2;
+  int32 unread_count = 3;
+}
+
+message MarkAsReadRequest {
+  int64 notification_id = 1;
+  int64 user_id = 2;
+}
+
+message MarkAsReadResponse {
+  bool success = 1;
+}
+
+message MarkAllAsReadRequest {
+  int64 user_id = 1;
+}
+
+message MarkAllAsReadResponse {
+  bool success = 1;
+  int32 marked_count = 2;
+}
+
+message DeleteNotificationRequest {
+  int64 notification_id = 1;
+  int64 user_id = 2;
+}
+
+message DeleteNotificationResponse {
+  bool success = 1;
+}
+
+message GetUnreadCountRequest {
+  int64 user_id = 1;
+}
+
+message GetUnreadCountResponse {
+  int32 count = 1;
+}
+
+message Notification {
+  int64 id = 1;
+  int64 user_id = 2;
+  string type = 3;
+  string title = 4;
+  string content = 5;
+  string data = 6;
+  bool is_read = 7;
+  google.protobuf.Timestamp read_at = 8;
+  google.protobuf.Timestamp created_at = 9;
+}

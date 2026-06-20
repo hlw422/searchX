@@ -1,0 +1,111 @@
+syntax = "proto3";
+
+package searchx.recommend.v1;
+
+option go_package = "github.com/searchx/searchx/api/proto/recommend/v1";
+
+import "google/protobuf/timestamp.proto";
+
+// RecommendService defines the recommendation service
+service RecommendService {
+  // GetHotContents returns hot/trending contents
+  rpc GetHotContents(GetHotContentsRequest) returns (GetHotContentsResponse);
+
+  // GetPersonalizedContents returns personalized recommendations
+  rpc GetPersonalizedContents(GetPersonalizedContentsRequest) returns (GetPersonalizedContentsResponse);
+
+  // GetRelatedContents returns related/similar contents
+  rpc GetRelatedContents(GetRelatedContentsRequest) returns (GetRelatedContentsResponse);
+
+  // GetSimilarUsers returns similar users for collaborative filtering
+  rpc GetSimilarUsers(GetSimilarUsersRequest) returns (GetSimilarUsersResponse);
+
+  // RecordInteraction records a user interaction for recommendation
+  rpc RecordInteraction(RecordInteractionRequest) returns (RecordInteractionResponse);
+
+  // TrainModel triggers recommendation model training
+  rpc TrainModel(TrainModelRequest) returns (TrainModelResponse);
+}
+
+message GetHotContentsRequest {
+  int32 limit = 1;
+  string period = 2; // hourly, daily, weekly, monthly
+  string content_type = 3;
+  int64 category_id = 4;
+}
+
+message GetHotContentsResponse {
+  repeated RecommendedContent items = 1;
+}
+
+message GetPersonalizedContentsRequest {
+  int64 user_id = 1;
+  int32 limit = 2;
+  string content_type = 3;
+  repeated int64 exclude_ids = 4;
+}
+
+message GetPersonalizedContentsResponse {
+  repeated RecommendedContent items = 1;
+}
+
+message GetRelatedContentsRequest {
+  int64 content_id = 1;
+  int32 limit = 2;
+  string strategy = 3; // tag, category, embedding, collaborative
+}
+
+message GetRelatedContentsResponse {
+  repeated RecommendedContent items = 1;
+}
+
+message GetSimilarUsersRequest {
+  int64 user_id = 1;
+  int32 limit = 2;
+}
+
+message GetSimilarUsersResponse {
+  repeated SimilarUser users = 1;
+}
+
+message RecordInteractionRequest {
+  int64 user_id = 1;
+  int64 content_id = 2;
+  string interaction_type = 3; // view, click, like, favorite, share
+  int32 duration = 4;
+  map<string, string> metadata = 5;
+}
+
+message RecordInteractionResponse {
+  bool success = 1;
+}
+
+message TrainModelRequest {
+  string model_type = 1; // collaborative, content-based, hybrid
+  google.protobuf.Timestamp data_from = 2;
+  google.protobuf.Timestamp data_to = 3;
+}
+
+message TrainModelResponse {
+  bool success = 1;
+  string job_id = 2;
+}
+
+message RecommendedContent {
+  int64 content_id = 1;
+  string title = 2;
+  string summary = 3;
+  string content_type = 4;
+  string image = 5;
+  string author_name = 6;
+  double score = 7;
+  string reason = 8;
+  google.protobuf.Timestamp published_at = 9;
+}
+
+message SimilarUser {
+  int64 user_id = 1;
+  string nickname = 2;
+  string avatar = 3;
+  double similarity = 4;
+}

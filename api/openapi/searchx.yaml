@@ -1,0 +1,575 @@
+openapi: 3.0.3
+info:
+  title: SearchX API
+  description: Enterprise Distributed Full-Text Search Platform API
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Local development
+
+tags:
+  - name: Search
+  - name: Auth
+  - name: Users
+  - name: Contents
+  - name: Categories
+  - name: Tags
+  - name: Crawler
+  - name: Recommendations
+  - name: Analytics
+  - name: AI
+
+security:
+  - bearerAuth: []
+
+paths:
+  # Search
+  /search:
+    get:
+      tags: [Search]
+      summary: Full-text search with Google-like syntax
+      security: []
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string } }
+        - { name: type, in: query, schema: { type: string, enum: [article, document, wiki, code] } }
+        - { name: sort, in: query, schema: { type: string, enum: [relevance, date, popularity, views] } }
+        - { name: page, in: query, schema: { type: integer, default: 1 } }
+        - { name: size, in: query, schema: { type: integer, default: 20 } }
+      responses:
+        "200": { description: OK }
+
+  /search/suggest:
+    get:
+      tags: [Search]
+      summary: Search autocomplete suggestions
+      security: []
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string } }
+        - { name: size, in: query, schema: { type: integer, default: 10 } }
+      responses:
+        "200": { description: OK }
+
+  /search/hot:
+    get:
+      tags: [Search]
+      summary: Hot search keywords
+      security: []
+      parameters:
+        - { name: period, in: query, schema: { type: string, default: daily } }
+        - { name: limit, in: query, schema: { type: integer, default: 10 } }
+      responses:
+        "200": { description: OK }
+
+  /search/history:
+    get:
+      tags: [Search]
+      summary: User search history
+      responses:
+        "200": { description: OK }
+    delete:
+      tags: [Search]
+      summary: Clear search history
+      responses:
+        "200": { description: OK }
+
+  /search/click:
+    post:
+      tags: [Search]
+      summary: Record click on search result
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [search_history_id, content_id]
+              properties:
+                search_history_id: { type: integer }
+                content_id: { type: integer }
+                position: { type: integer }
+      responses:
+        "200": { description: OK }
+
+  # Auth
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Register new user
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RegisterRequest" }
+      responses:
+        "201": { description: Created }
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: User login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginRequest" }
+      responses:
+        "200": { description: OK }
+        "401": { description: Unauthorized }
+
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Refresh access token
+      security: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [refresh_token]
+              properties:
+                refresh_token: { type: string }
+      responses:
+        "200": { description: OK }
+
+  # Users
+  /users/profile:
+    get:
+      tags: [Users]
+      summary: Get current user profile
+      responses:
+        "200": { description: OK }
+    put:
+      tags: [Users]
+      summary: Update profile
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nickname: { type: string }
+                avatar: { type: string }
+                bio: { type: string }
+      responses:
+        "200": { description: OK }
+
+  /users/password:
+    put:
+      tags: [Users]
+      summary: Change password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [old_password, new_password]
+              properties:
+                old_password: { type: string }
+                new_password: { type: string, minLength: 8 }
+      responses:
+        "200": { description: OK }
+
+  /users/notifications:
+    get:
+      tags: [Users]
+      summary: Get user notifications
+      parameters:
+        - { name: page, in: query, schema: { type: integer } }
+        - { name: size, in: query, schema: { type: integer } }
+        - { name: unread_only, in: query, schema: { type: boolean } }
+      responses:
+        "200": { description: OK }
+
+  /admin/users:
+    get:
+      tags: [Users]
+      summary: List all users (admin)
+      parameters:
+        - { name: page, in: query, schema: { type: integer } }
+        - { name: size, in: query, schema: { type: integer } }
+        - { name: role, in: query, schema: { type: string } }
+        - { name: keyword, in: query, schema: { type: string } }
+      responses:
+        "200": { description: OK }
+
+  # Contents
+  /contents:
+    get:
+      tags: [Contents]
+      summary: List contents
+      security: []
+      parameters:
+        - { name: page, in: query, schema: { type: integer } }
+        - { name: size, in: query, schema: { type: integer } }
+        - { name: status, in: query, schema: { type: string } }
+        - { name: content_type, in: query, schema: { type: string } }
+        - { name: category_id, in: query, schema: { type: integer } }
+        - { name: keyword, in: query, schema: { type: string } }
+        - { name: sort, in: query, schema: { type: string } }
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [Contents]
+      summary: Create content
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateContentRequest" }
+      responses:
+        "201": { description: Created }
+
+  /contents/{id}:
+    get:
+      tags: [Contents]
+      summary: Get content by ID
+      security: []
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: OK }
+        "404": { description: Not found }
+    put:
+      tags: [Contents]
+      summary: Update content
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: OK }
+    delete:
+      tags: [Contents]
+      summary: Delete content
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: OK }
+
+  /contents/slug/{slug}:
+    get:
+      tags: [Contents]
+      summary: Get content by slug
+      security: []
+      parameters: [{ name: slug, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200": { description: OK }
+
+  /contents/{id}/like:
+    post:
+      tags: [Contents]
+      summary: Like content
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: OK }
+    delete:
+      tags: [Contents]
+      summary: Unlike content
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: OK }
+
+  /contents/{id}/favorite:
+    post:
+      tags: [Contents]
+      summary: Add to favorites
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: OK }
+    delete:
+      tags: [Contents]
+      summary: Remove from favorites
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: OK }
+
+  # Categories
+  /categories:
+    get:
+      tags: [Categories]
+      summary: List categories
+      security: []
+      parameters:
+        - { name: tree, in: query, schema: { type: boolean, default: false } }
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [Categories]
+      summary: Create category
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateCategoryRequest" }
+      responses:
+        "201": { description: Created }
+
+  /categories/{id}:
+    put:
+      tags: [Categories]
+      summary: Update category
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: OK }
+    delete:
+      tags: [Categories]
+      summary: Delete category
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: OK }
+
+  # Tags
+  /tags:
+    get:
+      tags: [Tags]
+      summary: List popular tags
+      security: []
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, default: 50 } }
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [Tags]
+      summary: Create tag
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                description: { type: string }
+                color: { type: string }
+      responses:
+        "201": { description: Created }
+
+  # Crawler
+  /crawler/tasks:
+    get:
+      tags: [Crawler]
+      summary: List crawl tasks
+      parameters:
+        - { name: page, in: query, schema: { type: integer } }
+        - { name: size, in: query, schema: { type: integer } }
+      responses:
+        "200": { description: OK }
+    post:
+      tags: [Crawler]
+      summary: Create crawl task
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateCrawlTaskRequest" }
+      responses:
+        "201": { description: Created }
+
+  /crawler/tasks/{id}:
+    get:
+      tags: [Crawler]
+      summary: Get crawl task
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: OK }
+    delete:
+      tags: [Crawler]
+      summary: Delete crawl task
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: OK }
+
+  /crawler/tasks/{id}/start:
+    post:
+      tags: [Crawler]
+      summary: Start crawl task
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: OK }
+
+  /crawler/tasks/{id}/stop:
+    post:
+      tags: [Crawler]
+      summary: Stop crawl task
+      parameters: [{ name: id, in: path, required: true, schema: { type: integer } }]
+      responses:
+        "200": { description: OK }
+
+  # Recommendations
+  /recommendations/hot:
+    get:
+      tags: [Recommendations]
+      summary: Hot/trending content
+      security: []
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, default: 10 } }
+        - { name: period, in: query, schema: { type: string, default: daily } }
+      responses:
+        "200": { description: OK }
+
+  /recommendations/personalized:
+    get:
+      tags: [Recommendations]
+      summary: Personalized recommendations
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, default: 10 } }
+      responses:
+        "200": { description: OK }
+
+  /recommendations/related/{contentId}:
+    get:
+      tags: [Recommendations]
+      summary: Related content
+      security: []
+      parameters:
+        - { name: contentId, in: path, required: true, schema: { type: integer } }
+        - { name: limit, in: query, schema: { type: integer, default: 5 } }
+      responses:
+        "200": { description: OK }
+
+  # Analytics
+  /analytics/dashboard:
+    get:
+      tags: [Analytics]
+      summary: Dashboard overview data
+      parameters:
+        - { name: period, in: query, schema: { type: string, enum: [today, week, month, year] } }
+      responses:
+        "200": { description: OK }
+
+  /analytics/search:
+    get:
+      tags: [Analytics]
+      summary: Search statistics
+      parameters:
+        - { name: start_date, in: query, required: true, schema: { type: string, format: date } }
+        - { name: end_date, in: query, required: true, schema: { type: string, format: date } }
+      responses:
+        "200": { description: OK }
+
+  # AI
+  /ai/search:
+    post:
+      tags: [AI]
+      summary: AI vector search
+      security: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [query]
+              properties:
+                query: { type: string }
+                size: { type: integer, default: 10 }
+                threshold: { type: number, default: 0.7 }
+      responses:
+        "200": { description: OK }
+
+  /ai/rag:
+    post:
+      tags: [AI]
+      summary: RAG question answering
+      security: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [question]
+              properties:
+                question: { type: string }
+                model: { type: string }
+                max_tokens: { type: integer, default: 2048 }
+      responses:
+        "200": { description: OK }
+
+  /ai/summarize:
+    post:
+      tags: [AI]
+      summary: Summarize text
+      security: []
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: { type: string }
+                max_length: { type: integer, default: 200 }
+                style: { type: string, enum: [brief, detailed, bullet_points] }
+      responses:
+        "200": { description: OK }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    RegisterRequest:
+      type: object
+      required: [username, email, password]
+      properties:
+        username: { type: string, minLength: 3, maxLength: 50 }
+        email: { type: string, format: email }
+        password: { type: string, minLength: 8 }
+        nickname: { type: string }
+
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string }
+        password: { type: string }
+
+    CreateContentRequest:
+      type: object
+      required: [title, content]
+      properties:
+        title: { type: string }
+        summary: { type: string }
+        content: { type: string }
+        content_type: { type: string, enum: [article, document, wiki, code] }
+        status: { type: string, enum: [draft, pending, published] }
+        visibility: { type: string, enum: [public, private, internal] }
+        category_id: { type: integer }
+        tags: { type: array, items: { type: string } }
+        featured_image: { type: string }
+        is_featured: { type: boolean }
+        is_sticky: { type: boolean }
+
+    CreateCategoryRequest:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string }
+        description: { type: string }
+        parent_id: { type: integer }
+        icon: { type: string }
+        color: { type: string }
+        sort_order: { type: integer }
+
+    CreateCrawlTaskRequest:
+      type: object
+      required: [name, url]
+      properties:
+        name: { type: string }
+        url: { type: string, format: uri }
+        crawl_type: { type: string, enum: [web, sitemap, rss], default: web }
+        max_depth: { type: integer, default: 3 }
+        max_pages: { type: integer, default: 1000 }
+        concurrency: { type: integer, default: 5 }
+        schedule: { type: string, description: "Cron expression" }
+        follow_links: { type: boolean, default: true }
+        respect_robots: { type: boolean, default: true }
+
+    Error:
+      type: object
+      properties:
+        code: { type: integer }
+        message: { type: string }
+        errors: { type: array, items: { type: string } }

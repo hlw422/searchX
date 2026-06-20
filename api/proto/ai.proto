@@ -1,0 +1,194 @@
+syntax = "proto3";
+
+package searchx.ai.v1;
+
+option go_package = "github.com/searchx/searchx/api/proto/ai/v1";
+
+import "google/protobuf/timestamp.proto";
+
+// AIService defines the AI search enhancement service
+service AIService {
+  // Vectorize generates vector embeddings for text
+  rpc Vectorize(VectorizeRequest) returns (VectorizeResponse);
+
+  // VectorSearch performs a vector similarity search
+  rpc VectorSearch(VectorSearchRequest) returns (VectorSearchResponse);
+
+  // HybridSearch performs a hybrid search (BM25 + vector)
+  rpc HybridSearch(HybridSearchRequest) returns (HybridSearchResponse);
+
+  // RAGAnswer generates an answer using RAG
+  rpc RAGAnswer(RAGAnswerRequest) returns (RAGAnswerResponse);
+
+  // Summarize generates a summary of text content
+  rpc Summarize(SummarizeRequest) returns (SummarizeResponse);
+
+  // ExtractKeywords extracts keywords from text
+  rpc ExtractKeywords(ExtractKeywordsRequest) returns (ExtractKeywordsResponse);
+
+  // ClassifyContent classifies content into categories
+  rpc ClassifyContent(ClassifyContentRequest) returns (ClassifyContentResponse);
+
+  // TranslateText translates text to target language
+  rpc TranslateText(TranslateTextRequest) returns (TranslateTextResponse);
+
+  // ChatCompletion provides a conversational AI response
+  rpc ChatCompletion(ChatCompletionRequest) returns (ChatCompletionResponse);
+}
+
+message VectorizeRequest {
+  string text = 1;
+  string model = 2;
+}
+
+message VectorizeResponse {
+  repeated float vector = 1;
+  int32 dimensions = 2;
+  string model = 3;
+}
+
+message VectorSearchRequest {
+  repeated float vector = 1;
+  int32 size = 2;
+  float threshold = 3;
+  string index_name = 4;
+  map<string, string> filters = 5;
+}
+
+message VectorSearchResponse {
+  repeated VectorSearchResult results = 1;
+  int64 total = 2;
+}
+
+message HybridSearchRequest {
+  string query = 1;
+  repeated float vector = 2;
+  int32 size = 3;
+  float text_weight = 4;
+  float vector_weight = 5;
+  string index_name = 6;
+  map<string, string> filters = 7;
+}
+
+message HybridSearchResponse {
+  repeated VectorSearchResult results = 1;
+  int64 total = 2;
+  int64 took = 3;
+}
+
+message RAGAnswerRequest {
+  string question = 1;
+  repeated RAGContext contexts = 2;
+  string model = 3;
+  int32 max_tokens = 4;
+  float temperature = 5;
+  string system_prompt = 6;
+  repeated ChatMessage history = 7;
+}
+
+message RAGAnswerResponse {
+  string answer = 1;
+  repeated string sources = 2;
+  double confidence = 3;
+  int32 tokens_used = 4;
+  string model = 5;
+}
+
+message SummarizeRequest {
+  string text = 1;
+  int32 max_length = 2;
+  string style = 3;
+  string language = 4;
+}
+
+message SummarizeResponse {
+  string summary = 1;
+  int32 original_length = 2;
+  int32 summary_length = 3;
+  float compression_ratio = 4;
+}
+
+message ExtractKeywordsRequest {
+  string text = 1;
+  int32 max_keywords = 2;
+  string language = 3;
+}
+
+message ExtractKeywordsResponse {
+  repeated KeywordResult keywords = 1;
+}
+
+message ClassifyContentRequest {
+  string text = 1;
+  repeated string categories = 2;
+  string language = 3;
+}
+
+message ClassifyContentResponse {
+  repeated ClassificationResult results = 1;
+  string top_category = 2;
+  double confidence = 3;
+}
+
+message TranslateTextRequest {
+  string text = 1;
+  string source_language = 2;
+  string target_language = 3;
+}
+
+message TranslateTextResponse {
+  string translated_text = 1;
+  string source_language = 2;
+  string target_language = 3;
+  double confidence = 4;
+}
+
+message ChatCompletionRequest {
+  repeated ChatMessage messages = 1;
+  string model = 2;
+  int32 max_tokens = 3;
+  float temperature = 4;
+  float top_p = 5;
+  repeated string stop = 6;
+  bool stream = 7;
+}
+
+message ChatCompletionResponse {
+  string content = 1;
+  string role = 2;
+  string model = 3;
+  int32 prompt_tokens = 4;
+  int32 completion_tokens = 5;
+  int32 total_tokens = 6;
+}
+
+message VectorSearchResult {
+  string id = 1;
+  string title = 2;
+  string summary = 3;
+  float score = 4;
+  map<string, string> metadata = 5;
+}
+
+message RAGContext {
+  string content = 1;
+  string source = 2;
+  float relevance = 3;
+  string document_id = 4;
+}
+
+message ChatMessage {
+  string role = 1;
+  string content = 2;
+}
+
+message KeywordResult {
+  string keyword = 1;
+  float weight = 2;
+  string category = 3;
+}
+
+message ClassificationResult {
+  string category = 1;
+  double score = 2;
+}

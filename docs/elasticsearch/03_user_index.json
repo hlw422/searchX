@@ -1,0 +1,75 @@
+{
+  "settings": {
+    "number_of_shards": 2,
+    "number_of_replicas": 1,
+    "analysis": {
+      "analyzer": {
+        "pinyin_analyzer": {
+          "type": "custom",
+          "tokenizer": "ik_max_word",
+          "filter": ["pinyin_filter", "lowercase"]
+        }
+      },
+      "filter": {
+        "pinyin_filter": {
+          "type": "pinyin",
+          "keep_full_pinyin": true,
+          "keep_joined_full_pinyin": true,
+          "keep_original": true
+        }
+      }
+    }
+  },
+  "mappings": {
+    "properties": {
+      "id": {
+        "type": "keyword"
+      },
+      "uuid": {
+        "type": "keyword"
+      },
+      "username": {
+        "type": "keyword"
+      },
+      "nickname": {
+        "type": "text",
+        "analyzer": "ik_max_word",
+        "fields": {
+          "pinyin": {
+            "type": "text",
+            "analyzer": "pinyin_analyzer"
+          },
+          "keyword": {
+            "type": "keyword"
+          }
+        }
+      },
+      "email": {
+        "type": "keyword"
+      },
+      "avatar": {
+        "type": "keyword",
+        "index": false
+      },
+      "bio": {
+        "type": "text",
+        "analyzer": "ik_max_word"
+      },
+      "role": {
+        "type": "keyword"
+      },
+      "status": {
+        "type": "keyword"
+      },
+      "content_count": {
+        "type": "long"
+      },
+      "follower_count": {
+        "type": "long"
+      },
+      "created_at": {
+        "type": "date"
+      }
+    }
+  }
+}

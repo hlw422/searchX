@@ -1,0 +1,168 @@
+# Binaries for programs and plugins
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test binary, built with `go test -c`
+*.test
+
+# Output of the go coverage tool
+*.out
+coverage/
+
+# Dependency directories
+vendor/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Project specific
+bin/
+dist/
+tmp/
+logs/
+*.log
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Docker
+docker-compose.override.yml
+
+# Kubernetes
+kubeconfig
+
+# Keys
+keys/
+*.pem
+*.key
+
+# Database
+*.db
+*.sqlite
+
+# Cache
+.cache/
+.cache/**
+
+# Node modules
+node_modules/
+
+# Build
+build/
+dist/
+
+# Temporary files
+tmp/
+temp/
+
+# Coverage reports
+coverage.html
+coverage.txt
+
+# Benchmark results
+bench.txt
+
+# Vendor
+vendor/
+
+# Go
+go.work
+go.work.sum
+
+# Test coverage
+*.coverprofile
+
+# Profiling
+*.prof
+*.pprof
+
+# Logs
+*.log
+logs/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Project specific
+bin/
+dist/
+tmp/
+logs/
+*.log
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Docker
+docker-compose.override.yml
+
+# Kubernetes
+kubeconfig
+
+# Keys
+keys/
+*.pem
+*.key
+
+# Database
+*.db
+*.sqlite
+
+# Cache
+.cache/
+.cache/**
+
+# Node modules
+node_modules/
+
+# Build
+build/
+dist/
+
+# Temporary files
+tmp/
+temp/
+
+# Coverage reports
+coverage.html
+coverage.txt
+
+# Benchmark results
+bench.txt
+
+# Vendor
+vendor/
+
+# Go
+go.work
+go.work.sum
+
+# Test coverage
+*.coverprofile
+
+# Profiling
+*.prof
+*.pprof

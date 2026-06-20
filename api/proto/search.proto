@@ -1,0 +1,157 @@
+syntax = "proto3";
+
+package searchx.search.v1;
+
+option go_package = "github.com/searchx/searchx/api/proto/search/v1";
+
+import "google/protobuf/timestamp.proto";
+
+// SearchService defines the search service
+service SearchService {
+  // Search performs a full-text search
+  rpc Search(SearchRequest) returns (SearchResponse);
+
+  // Suggest returns search suggestions
+  rpc Suggest(SuggestRequest) returns (SuggestResponse);
+
+  // VectorSearch performs a vector similarity search
+  rpc VectorSearch(VectorSearchRequest) returns (SearchResponse);
+
+  // HybridSearch performs a hybrid search
+  rpc HybridSearch(HybridSearchRequest) returns (SearchResponse);
+
+  // RecordClick records a click on search result
+  rpc RecordClick(RecordClickRequest) returns (RecordClickResponse);
+
+  // GetSearchHistory returns search history
+  rpc GetSearchHistory(GetSearchHistoryRequest) returns (GetSearchHistoryResponse);
+
+  // GetHotKeywords returns hot keywords
+  rpc GetHotKeywords(GetHotKeywordsRequest) returns (GetHotKeywordsResponse);
+}
+
+message SearchRequest {
+  string query = 1;
+  map<string, string> filters = 2;
+  string sort = 3;
+  int32 page = 4;
+  int32 size = 5;
+  string search_type = 6;
+}
+
+message SearchResponse {
+  int64 total = 1;
+  repeated SearchResultItem items = 2;
+  int32 page = 3;
+  int32 size = 4;
+  int64 took = 5;
+  repeated string suggestions = 6;
+}
+
+message SearchResultItem {
+  string id = 1;
+  string uuid = 2;
+  string title = 3;
+  string summary = 4;
+  string content_type = 5;
+  Author author = 6;
+  Category category = 7;
+  repeated string tags = 8;
+  string source_url = 9;
+  string image = 10;
+  int64 view_count = 11;
+  int64 like_count = 12;
+  double score = 13;
+  map<string, HighlightList> highlights = 14;
+  google.protobuf.Timestamp published_at = 15;
+}
+
+message Author {
+  string id = 1;
+  string name = 2;
+  string avatar = 3;
+}
+
+message Category {
+  string id = 1;
+  string name = 2;
+  string path = 3;
+}
+
+message HighlightList {
+  repeated string fragments = 1;
+}
+
+message SuggestRequest {
+  string prefix = 1;
+  int32 size = 2;
+}
+
+message SuggestResponse {
+  repeated Suggestion suggestions = 1;
+}
+
+message Suggestion {
+  string text = 1;
+  double score = 2;
+}
+
+message VectorSearchRequest {
+  repeated float vector = 1;
+  int32 size = 2;
+}
+
+message HybridSearchRequest {
+  string query = 1;
+  repeated float vector = 2;
+  int32 size = 3;
+}
+
+message RecordClickRequest {
+  int64 search_history_id = 1;
+  int64 content_id = 2;
+  int64 user_id = 3;
+  int32 position = 4;
+}
+
+message RecordClickResponse {
+  bool success = 1;
+}
+
+message GetSearchHistoryRequest {
+  int64 user_id = 1;
+  int32 page = 2;
+  int32 size = 3;
+}
+
+message GetSearchHistoryResponse {
+  repeated SearchHistoryItem items = 1;
+  int64 total = 2;
+  int32 page = 3;
+  int32 size = 4;
+}
+
+message SearchHistoryItem {
+  int64 id = 1;
+  string query = 2;
+  int32 result_count = 3;
+  int32 click_count = 4;
+  string search_type = 5;
+  google.protobuf.Timestamp created_at = 6;
+}
+
+message GetHotKeywordsRequest {
+  string period = 1;
+  int32 limit = 2;
+}
+
+message GetHotKeywordsResponse {
+  repeated HotKeyword keywords = 1;
+}
+
+message HotKeyword {
+  string keyword = 1;
+  int64 search_count = 2;
+  double trend_score = 3;
+  int32 rank = 4;
+}

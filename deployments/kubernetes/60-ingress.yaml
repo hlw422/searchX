@@ -1,0 +1,91 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: searchx-ingress
+  namespace: searchx
+  labels:
+    app.kubernetes.io/name: searchx
+    app.kubernetes.io/part-of: searchx
+    app.kubernetes.io/component: ingress
+  annotations:
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
+    nginx.ingress.kubernetes.io/proxy-body-size: "50m"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "600"
+    nginx.ingress.kubernetes.io/proxy-connect-timeout: "60"
+    nginx.ingress.kubernetes.io/enable-cors: "true"
+    nginx.ingress.kubernetes.io/cors-allow-origin: "*"
+    nginx.ingress.kubernetes.io/cors-allow-methods: "GET, PUT, POST, DELETE, PATCH, OPTIONS"
+    nginx.ingress.kubernetes.io/cors-allow-headers: "DNT,X-CustomHeader,Keep-Alive,User-Agent,X-Requested-With,If-Modified-Since,Cache-Control,Content-Type,Authorization"
+    nginx.ingress.kubernetes.io/limit-rps: "100"
+    nginx.ingress.kubernetes.io/limit-burst-multiplier: "5"
+    # Uncomment the following for TLS with cert-manager
+    # cert-manager.io/cluster-issuer: "letsencrypt-prod"
+spec:
+  ingressClassName: nginx
+  rules:
+    # Search UI
+    - host: search.searchx.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: searchx-search-ui
+                port:
+                  number: 80
+    # Admin UI
+    - host: admin.searchx.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: searchx-admin-ui
+                port:
+                  number: 80
+    # API Gateway
+    - host: api.searchx.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: searchx-gateway
+                port:
+                  number: 8080
+    # Grafana
+    - host: grafana.searchx.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: searchx-grafana
+                port:
+                  number: 3000
+    # Prometheus (optional, for internal access)
+    - host: prometheus.searchx.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: searchx-prometheus
+                port:
+                  number: 9090
+  # Uncomment the following for TLS
+  # tls:
+  #   - hosts:
+  #       - search.searchx.com
+  #       - admin.searchx.com
+  #       - api.searchx.com
+  #       - grafana.searchx.com
+  #       - prometheus.searchx.com
+  #     secretName: searchx-tls

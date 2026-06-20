@@ -1,0 +1,205 @@
+syntax = "proto3";
+
+package searchx.analytics.v1;
+
+option go_package = "github.com/searchx/searchx/api/proto/analytics/v1";
+
+import "google/protobuf/timestamp.proto";
+
+// AnalyticsService defines the analytics service
+service AnalyticsService {
+  // GetSearchStats returns search statistics
+  rpc GetSearchStats(GetSearchStatsRequest) returns (GetSearchStatsResponse);
+
+  // GetTopKeywords returns top search keywords
+  rpc GetTopKeywords(GetTopKeywordsRequest) returns (GetTopKeywordsResponse);
+
+  // GetNoResultQueries returns searches with no results
+  rpc GetNoResultQueries(GetNoResultQueriesRequest) returns (GetNoResultQueriesResponse);
+
+  // GetClickHeatmap returns click heatmap data
+  rpc GetClickHeatmap(GetClickHeatmapRequest) returns (GetClickHeatmapResponse);
+
+  // GetConversionRate returns search conversion rate
+  rpc GetConversionRate(GetConversionRateRequest) returns (GetConversionRateResponse);
+
+  // GetContentStats returns content statistics
+  rpc GetContentStats(GetContentStatsRequest) returns (GetContentStatsResponse);
+
+  // GetUserStats returns user statistics
+  rpc GetUserStats(GetUserStatsRequest) returns (GetUserStatsResponse);
+
+  // GetDashboardData returns dashboard overview data
+  rpc GetDashboardData(GetDashboardDataRequest) returns (GetDashboardDataResponse);
+
+  // RecordEvent records an analytics event
+  rpc RecordEvent(RecordEventRequest) returns (RecordEventResponse);
+}
+
+message GetSearchStatsRequest {
+  google.protobuf.Timestamp start_date = 1;
+  google.protobuf.Timestamp end_date = 2;
+  string granularity = 3; // hour, day, week, month
+}
+
+message GetSearchStatsResponse {
+  int64 total_searches = 1;
+  int64 unique_users = 2;
+  double avg_results_per_search = 3;
+  double avg_click_position = 4;
+  double click_through_rate = 5;
+  repeated TimeSeriesData time_series = 6;
+}
+
+message GetTopKeywordsRequest {
+  google.protobuf.Timestamp start_date = 1;
+  google.protobuf.Timestamp end_date = 2;
+  int32 limit = 3;
+}
+
+message GetTopKeywordsResponse {
+  repeated KeywordStat keywords = 1;
+}
+
+message GetNoResultQueriesRequest {
+  google.protobuf.Timestamp start_date = 1;
+  google.protobuf.Timestamp end_date = 2;
+  int32 limit = 3;
+}
+
+message GetNoResultQueriesResponse {
+  repeated NoResultQuery queries = 1;
+}
+
+message GetClickHeatmapRequest {
+  google.protobuf.Timestamp start_date = 1;
+  google.protobuf.Timestamp end_date = 2;
+  int32 content_id = 3;
+}
+
+message GetClickHeatmapResponse {
+  repeated HeatmapData data = 1;
+}
+
+message GetConversionRateRequest {
+  google.protobuf.Timestamp start_date = 1;
+  google.protobuf.Timestamp end_date = 2;
+  string funnel_type = 1; // search_to_click, search_to_action
+}
+
+message GetConversionRateResponse {
+  double conversion_rate = 1;
+  int64 total_searches = 2;
+  int64 total_clicks = 3;
+  int64 total_actions = 4;
+  repeated FunnelStep funnel = 5;
+}
+
+message GetContentStatsRequest {
+  google.protobuf.Timestamp start_date = 1;
+  google.protobuf.Timestamp end_date = 2;
+}
+
+message GetContentStatsResponse {
+  int64 total_contents = 1;
+  int64 published_contents = 2;
+  int64 draft_contents = 3;
+  int64 total_views = 4;
+  int64 total_likes = 5;
+  int64 total_comments = 6;
+  repeated TimeSeriesData time_series = 7;
+}
+
+message GetUserStatsRequest {
+  google.protobuf.Timestamp start_date = 1;
+  google.protobuf.Timestamp end_date = 2;
+}
+
+message GetUserStatsResponse {
+  int64 total_users = 1;
+  int64 active_users = 2;
+  int64 new_users = 3;
+  double avg_session_duration = 4;
+  repeated TimeSeriesData time_series = 5;
+}
+
+message GetDashboardDataRequest {
+  string period = 1; // today, week, month, year
+}
+
+message GetDashboardDataResponse {
+  SearchStatsSummary search_stats = 1;
+  ContentStatsSummary content_stats = 2;
+  UserStatsSummary user_stats = 3;
+  repeated KeywordStat trending_keywords = 4;
+  repeated TopContent top_contents = 5;
+}
+
+message RecordEventRequest {
+  string event_type = 1;
+  int64 user_id = 2;
+  string session_id = 3;
+  string source = 4;
+  map<string, string> properties = 5;
+}
+
+message RecordEventResponse {
+  bool success = 1;
+}
+
+// Supporting messages
+message TimeSeriesData {
+  google.protobuf.Timestamp timestamp = 1;
+  int64 value = 2;
+}
+
+message KeywordStat {
+  string keyword = 1;
+  int64 search_count = 2;
+  double trend_score = 3;
+  double click_rate = 4;
+}
+
+message NoResultQuery {
+  string query = 1;
+  int64 count = 2;
+  google.protobuf.Timestamp last_searched_at = 3;
+}
+
+message HeatmapData {
+  int32 position = 1;
+  int64 click_count = 2;
+  double click_rate = 3;
+}
+
+message FunnelStep {
+  string step = 1;
+  int64 count = 2;
+  double rate = 3;
+}
+
+message SearchStatsSummary {
+  int64 total_searches = 1;
+  int64 unique_queries = 2;
+  double click_through_rate = 3;
+}
+
+message ContentStatsSummary {
+  int64 total_contents = 1;
+  int64 new_contents = 2;
+  int64 total_views = 3;
+}
+
+message UserStatsSummary {
+  int64 total_users = 1;
+  int64 active_users = 2;
+  int64 new_users = 3;
+}
+
+message TopContent {
+  int64 content_id = 1;
+  string title = 2;
+  int64 view_count = 3;
+  int64 like_count = 4;
+  double score = 5;
+}

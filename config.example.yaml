@@ -1,0 +1,188 @@
+# SearchX 配置文件示例
+
+server:
+  # 网关服务配置
+  gateway:
+    host: "0.0.0.0"
+    port: 8080
+    mode: "release" # debug, release, test
+    read_timeout: 30s
+    write_timeout: 30s
+    idle_timeout: 120s
+
+  # 用户服务配置
+  user_service:
+    host: "0.0.0.0"
+    port: 8081
+
+  # 搜索服务配置
+  search_service:
+    host: "0.0.0.0"
+    port: 8082
+
+  # 索引服务配置
+  index_service:
+    host: "0.0.0.0"
+    port: 8083
+
+  # 爬虫服务配置
+  crawler_service:
+    host: "0.0.0.0"
+    port: 8084
+
+  # 内容服务配置
+  content_service:
+    host: "0.0.0.0"
+    port: 8085
+
+  # 推荐服务配置
+  recommend_service:
+    host: "0.0.0.0"
+    port: 8086
+
+  # 分析服务配置
+  analytics_service:
+    host: "0.0.0.0"
+    port: 8087
+
+  # AI服务配置
+  ai_service:
+    host: "0.0.0.0"
+    port: 8088
+
+database:
+  # MySQL配置
+  mysql:
+    host: "localhost"
+    port: 3306
+    username: "root"
+    password: "password"
+    database: "searchx"
+    charset: "utf8mb4"
+    parse_time: true
+    loc: "Local"
+    max_idle_conns: 10
+    max_open_conns: 100
+    conn_max_lifetime: 3600
+
+  # Redis配置
+  redis:
+    host: "localhost"
+    port: 6379
+    password: ""
+    db: 0
+    pool_size: 100
+    min_idle_conns: 10
+    dial_timeout: 5s
+    read_timeout: 3s
+    write_timeout: 3s
+    pool_timeout: 4s
+
+  # Elasticsearch配置
+  elasticsearch:
+    addresses:
+      - "http://localhost:9200"
+    username: ""
+    password: ""
+    max_idle_conns: 10
+    max_open_conns: 100
+
+  # Kafka配置
+  kafka:
+    brokers:
+      - "localhost:9092"
+    group_id: "searchx-group"
+    client_id: "searchx-client"
+    topics:
+      content_events: "content-events"
+      search_events: "search-events"
+      user_events: "user-events"
+      analytics_events: "analytics-events"
+
+  # MinIO配置
+  minio:
+    endpoint: "localhost:9000"
+    access_key: "minioadmin"
+    secret_key: "minioadmin"
+    use_ssl: false
+    bucket_name: "searchx"
+
+# JWT配置
+jwt:
+  secret: "your-secret-key"
+  access_token_ttl: 15m
+  refresh_token_ttl: 168h # 7天
+
+# 日志配置
+log:
+  level: "info" # debug, info, warn, error, fatal
+  format: "json" # json, console
+  output: "stdout" # stdout, file
+  file:
+    path: "/var/log/searchx"
+    max_size: 100 # MB
+    max_backups: 5
+    max_age: 30 # days
+    compress: true
+
+# 监控配置
+metrics:
+  enabled: true
+  path: "/metrics"
+  port: 9090
+
+# 追踪配置
+tracing:
+  enabled: true
+  jaeger:
+    endpoint: "http://localhost:14268/api/traces"
+    sampler_type: "const"
+    sampler_param: 1
+
+# 爬虫配置
+crawler:
+  user_agent: "SearchX Bot/1.0"
+  max_depth: 3
+  max_pages: 1000
+  concurrency: 10
+  delay: 1s
+  timeout: 30s
+  respect_robots_txt: true
+
+# AI配置
+ai:
+  embedding:
+    model: "bge-m3"
+    dimension: 1024
+    batch_size: 100
+  vector_db:
+    type: "elasticsearch" # elasticsearch, milvus, qdrant
+    elasticsearch:
+      index: "vectors"
+      similarity: "cosine"
+
+# 推荐配置
+recommend:
+  hot_articles:
+    weight_pv: 0.4
+    weight_uv: 0.3
+    weight_click: 0.2
+    weight_time: 0.1
+  collaborative_filtering:
+    similarity_threshold: 0.5
+    max_recommendations: 10
+
+# 通知配置
+notification:
+  email:
+    host: "smtp.example.com"
+    port: 587
+    username: "your-email@example.com"
+    password: "your-password"
+    from: "SearchX <noreply@example.com>"
+  sms:
+    provider: "aliyun"
+    access_key: "your-access-key"
+    secret_key: "your-secret-key"
+    sign_name: "SearchX"
+    template_code: "SMS_123456789"

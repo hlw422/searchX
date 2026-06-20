@@ -1,0 +1,350 @@
+name: CD
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Deployment environment'
+        required: true
+        default: 'staging'
+        type: choice
+        options:
+          - staging
+          - production
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+
+jobs:
+  # Build and push Docker images
+  build-and-push:
+    name: Build and Push
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      
+      - name: Log in to Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=ref,event=branch
+            type=ref,event=pr
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=sha
+      
+      - name: Build and push Go services
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          build-args: |
+            VERSION=${{ steps.meta.outputs.version }}
+            BUILD_TIME=${{ github.event.head_commit.timestamp }}
+            SERVICE_NAME=${{ matrix.service }}
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-${{ matrix.service }}:${{ steps.meta.outputs.version }}
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-${{ matrix.service }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+        strategy:
+          matrix:
+            service:
+              - gateway
+              - user-service
+              - search-service
+              - index-service
+              - crawler-service
+              - content-service
+              - recommend-service
+              - analytics-service
+              - ai-service
+      
+      - name: Build and push frontend services
+        uses: docker/build-push-action@v5
+        with:
+          context: ./frontend/${{ matrix.project }}
+          file: ./frontend/${{ matrix.project }}/Dockerfile
+          push: true
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-${{ matrix.project }}:${{ steps.meta.outputs.version }}
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-${{ matrix.project }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+        strategy:
+          matrix:
+            project: [search-ui, admin-ui]
+  
+  # Deploy to staging
+  deploy-staging:
+    name: Deploy to Staging
+    runs-on: ubuntu-latest
+    needs: build-and-push
+    if: github.ref == 'refs/heads/main' || github.event.inputs.environment == 'staging'
+    environment:
+      name: staging
+      url: https://staging.searchx.com
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Set up kubectl
+        uses: azure/setup-kubectl@v3
+        with:
+          version: 'v1.28.0'
+      
+      - name: Configure kubeconfig
+        run: |
+          mkdir -p $HOME/.kube
+          echo "${{ secrets.KUBE_CONFIG_STAGING }}" | base64 -d > $HOME/.kube/config
+      
+      - name: Update Kubernetes manifests
+        run: |
+          # Update image tags in Kubernetes manifests
+          find deployments/kubernetes -name "*.yaml" -exec sed -i 's|image: searchx-|image: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-|g' {} \;
+          find deployments/kubernetes -name "*.yaml" -exec sed -i 's|:latest|:${{ needs.build-and-push.outputs.version }}|g' {} \;
+      
+      - name: Deploy to staging
+        run: |
+          kubectl apply -f deployments/kubernetes/00-namespace.yaml
+          kubectl apply -f deployments/kubernetes/01-configmap.yaml
+          kubectl apply -f deployments/kubernetes/02-secrets.yaml
+          kubectl apply -f deployments/kubernetes/10-mysql.yaml
+          kubectl apply -f deployments/kubernetes/11-redis.yaml
+          kubectl apply -f deployments/kubernetes/12-elasticsearch.yaml
+          kubectl apply -f deployments/kubernetes/13-kafka.yaml
+          kubectl apply -f deployments/kubernetes/14-zookeeper.yaml
+          kubectl apply -f deployments/kubernetes/15-minio.yaml
+          kubectl apply -f deployments/kubernetes/20-gateway.yaml
+          kubectl apply -f deployments/kubernetes/21-user-service.yaml
+          kubectl apply -f deployments/kubernetes/22-search-service.yaml
+          kubectl apply -f deployments/kubernetes/23-index-service.yaml
+          kubectl apply -f deployments/kubernetes/24-crawler-service.yaml
+          kubectl apply -f deployments/kubernetes/25-content-service.yaml
+          kubectl apply -f deployments/kubernetes/26-recommend-service.yaml
+          kubectl apply -f deployments/kubernetes/27-analytics-service.yaml
+          kubectl apply -f deployments/kubernetes/28-ai-service.yaml
+          kubectl apply -f deployments/kubernetes/30-search-ui.yaml
+          kubectl apply -f deployments/kubernetes/31-admin-ui.yaml
+          kubectl apply -f deployments/kubernetes/40-prometheus.yaml
+          kubectl apply -f deployments/kubernetes/41-grafana.yaml
+          kubectl apply -f deployments/kubernetes/50-hpa.yaml
+          kubectl apply -f deployments/kubernetes/60-ingress.yaml
+      
+      - name: Wait for deployment
+        run: |
+          kubectl rollout status deployment/searchx-gateway -n searchx --timeout=300s
+          kubectl rollout status deployment/searchx-user-service -n searchx --timeout=300s
+          kubectl rollout status deployment/searchx-search-service -n searchx --timeout=300s
+          kubectl rollout status deployment/searchx-search-ui -n searchx --timeout=300s
+          kubectl rollout status deployment/searchx-admin-ui -n searchx --timeout=300s
+      
+      - name: Run smoke tests
+        run: |
+          # Wait for services to be ready
+          sleep 30
+          
+          # Test gateway health
+          curl -f https://staging-api.searchx.com/health || exit 1
+          
+          # Test search UI
+          curl -f https://staging.searchx.com/ || exit 1
+          
+          # Test admin UI
+          curl -f https://staging-admin.searchx.com/ || exit 1
+      
+      - name: Notify success
+        if: success()
+        uses: 8398a7/action-slack@v3
+        with:
+          status: success
+          channel: '#searchx-deployments'
+          webhook_url: ${{ secrets.SLACK_WEBHOOK_URL }}
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+      
+      - name: Notify failure
+        if: failure()
+        uses: 8398a7/action-slack@v3
+        with:
+          status: failure
+          channel: '#searchx-deployments'
+          webhook_url: ${{ secrets.SLACK_WEBHOOK_URL }}
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+  
+  # Deploy to production
+  deploy-production:
+    name: Deploy to Production
+    runs-on: ubuntu-latest
+    needs: [build-and-push, deploy-staging]
+    if: startsWith(github.ref, 'refs/tags/v') || github.event.inputs.environment == 'production'
+    environment:
+      name: production
+      url: https://searchx.com
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Set up kubectl
+        uses: azure/setup-kubectl@v3
+        with:
+          version: 'v1.28.0'
+      
+      - name: Configure kubeconfig
+        run: |
+          mkdir -p $HOME/.kube
+          echo "${{ secrets.KUBE_CONFIG_PRODUCTION }}" | base64 -d > $HOME/.kube/config
+      
+      - name: Update Kubernetes manifests
+        run: |
+          # Update image tags in Kubernetes manifests
+          find deployments/kubernetes -name "*.yaml" -exec sed -i 's|image: searchx-|image: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}-|g' {} \;
+          find deployments/kubernetes -name "*.yaml" -exec sed -i 's|:latest|:${{ needs.build-and-push.outputs.version }}|g' {} \;
+      
+      - name: Deploy to production
+        run: |
+          kubectl apply -f deployments/kubernetes/00-namespace.yaml
+          kubectl apply -f deployments/kubernetes/01-configmap.yaml
+          kubectl apply -f deployments/kubernetes/02-secrets.yaml
+          kubectl apply -f deployments/kubernetes/10-mysql.yaml
+          kubectl apply -f deployments/kubernetes/11-redis.yaml
+          kubectl apply -f deployments/kubernetes/12-elasticsearch.yaml
+          kubectl apply -f deployments/kubernetes/13-kafka.yaml
+          kubectl apply -f deployments/kubernetes/14-zookeeper.yaml
+          kubectl apply -f deployments/kubernetes/15-minio.yaml
+          kubectl apply -f deployments/kubernetes/20-gateway.yaml
+          kubectl apply -f deployments/kubernetes/21-user-service.yaml
+          kubectl apply -f deployments/kubernetes/22-search-service.yaml
+          kubectl apply -f deployments/kubernetes/23-index-service.yaml
+          kubectl apply -f deployments/kubernetes/24-crawler-service.yaml
+          kubectl apply -f deployments/kubernetes/25-content-service.yaml
+          kubectl apply -f deployments/kubernetes/26-recommend-service.yaml
+          kubectl apply -f deployments/kubernetes/27-analytics-service.yaml
+          kubectl apply -f deployments/kubernetes/28-ai-service.yaml
+          kubectl apply -f deployments/kubernetes/30-search-ui.yaml
+          kubectl apply -f deployments/kubernetes/31-admin-ui.yaml
+          kubectl apply -f deployments/kubernetes/40-prometheus.yaml
+          kubectl apply -f deployments/kubernetes/41-grafana.yaml
+          kubectl apply -f deployments/kubernetes/50-hpa.yaml
+          kubectl apply -f deployments/kubernetes/60-ingress.yaml
+      
+      - name: Wait for deployment
+        run: |
+          kubectl rollout status deployment/searchx-gateway -n searchx --timeout=300s
+          kubectl rollout status deployment/searchx-user-service -n searchx --timeout=300s
+          kubectl rollout status deployment/searchx-search-service -n searchx --timeout=300s
+          kubectl rollout status deployment/searchx-search-ui -n searchx --timeout=300s
+          kubectl rollout status deployment/searchx-admin-ui -n searchx --timeout=300s
+      
+      - name: Run production smoke tests
+        run: |
+          # Wait for services to be ready
+          sleep 30
+          
+          # Test gateway health
+          curl -f https://api.searchx.com/health || exit 1
+          
+          # Test search UI
+          curl -f https://searchx.com/ || exit 1
+          
+          # Test admin UI
+          curl -f https://admin.searchx.com/ || exit 1
+      
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v1
+        with:
+          generate_release_notes: true
+          draft: false
+          prerelease: false
+      
+      - name: Notify success
+        if: success()
+        uses: 8398a7/action-slack@v3
+        with:
+          status: success
+          channel: '#searchx-deployments'
+          webhook_url: ${{ secrets.SLACK_WEBHOOK_URL }}
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+      
+      - name: Notify failure
+        if: failure()
+        uses: 8398a7/action-slack@v3
+        with:
+          status: failure
+          channel: '#searchx-deployments'
+          webhook_url: ${{ secrets.SLACK_WEBHOOK_URL }}
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+  
+  # Rollback job
+  rollback:
+    name: Rollback
+    runs-on: ubuntu-latest
+    if: failure() && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    needs: [deploy-staging, deploy-production]
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Set up kubectl
+        uses: azure/setup-kubectl@v3
+        with:
+          version: 'v1.28.0'
+      
+      - name: Configure kubeconfig
+        run: |
+          mkdir -p $HOME/.kube
+          echo "${{ secrets.KUBE_CONFIG_PRODUCTION }}" | base64 -d > $HOME/.kube/config
+      
+      - name: Rollback deployments
+        run: |
+          kubectl rollout undo deployment/searchx-gateway -n searchx
+          kubectl rollout undo deployment/searchx-user-service -n searchx
+          kubectl rollout undo deployment/searchx-search-service -n searchx
+          kubectl rollout undo deployment/searchx-index-service -n searchx
+          kubectl rollout undo deployment/searchx-crawler-service -n searchx
+          kubectl rollout undo deployment/searchx-content-service -n searchx
+          kubectl rollout undo deployment/searchx-recommend-service -n searchx
+          kubectl rollout undo deployment/searchx-analytics-service -n searchx
+          kubectl rollout undo deployment/searchx-ai-service -n searchx
+          kubectl rollout undo deployment/searchx-search-ui -n searchx
+          kubectl rollout undo deployment/searchx-admin-ui -n searchx
+      
+      - name: Notify rollback
+        uses: 8398a7/action-slack@v3
+        with:
+          status: warning
+          channel: '#searchx-deployments'
+          webhook_url: ${{ secrets.SLACK_WEBHOOK_URL }}
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}

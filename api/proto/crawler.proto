@@ -1,0 +1,190 @@
+syntax = "proto3";
+
+package searchx.crawler.v1;
+
+option go_package = "github.com/searchx/searchx/api/proto/crawler/v1";
+
+import "google/protobuf/timestamp.proto";
+
+// CrawlerService defines the crawler service
+service CrawlerService {
+  // CreateTask creates a new crawl task
+  rpc CreateTask(CreateTaskRequest) returns (CreateTaskResponse);
+
+  // GetTask returns a crawl task by ID
+  rpc GetTask(GetTaskRequest) returns (GetTaskResponse);
+
+  // ListTasks returns a list of crawl tasks
+  rpc ListTasks(ListTasksRequest) returns (ListTasksResponse);
+
+  // StartTask starts a crawl task
+  rpc StartTask(StartTaskRequest) returns (StartTaskResponse);
+
+  // StopTask stops a crawl task
+  rpc StopTask(StopTaskRequest) returns (StopTaskResponse);
+
+  // DeleteTask deletes a crawl task
+  rpc DeleteTask(DeleteTaskRequest) returns (DeleteTaskResponse);
+
+  // GetTaskPages returns crawled pages for a task
+  rpc GetTaskPages(GetTaskPagesRequest) returns (GetTaskPagesResponse);
+
+  // ParseSitemap parses a sitemap URL
+  rpc ParseSitemap(ParseSitemapRequest) returns (ParseSitemapResponse);
+
+  // ParseRSS parses an RSS feed URL
+  rpc ParseRSS(ParseRSSRequest) returns (ParseRSSResponse);
+}
+
+message CreateTaskRequest {
+  string name = 1;
+  string url = 2;
+  string crawl_type = 3; // web, sitemap, rss
+  int32 max_depth = 4;
+  int32 max_pages = 5;
+  int32 concurrency = 6;
+  int32 delay_ms = 7;
+  repeated string include_patterns = 8;
+  repeated string exclude_patterns = 9;
+  bool follow_links = 10;
+  bool respect_robots = 11;
+  string user_agent = 12;
+  string schedule = 13; // cron expression
+  map<string, string> headers = 14;
+}
+
+message CreateTaskResponse {
+  CrawlTask task = 1;
+}
+
+message GetTaskRequest {
+  int64 id = 1;
+}
+
+message GetTaskResponse {
+  CrawlTask task = 1;
+}
+
+message ListTasksRequest {
+  int32 page = 1;
+  int32 size = 2;
+  string status = 3;
+}
+
+message ListTasksResponse {
+  repeated CrawlTask tasks = 1;
+  int64 total = 2;
+}
+
+message StartTaskRequest {
+  int64 id = 1;
+}
+
+message StartTaskResponse {
+  bool success = 1;
+}
+
+message StopTaskRequest {
+  int64 id = 1;
+}
+
+message StopTaskResponse {
+  bool success = 1;
+}
+
+message DeleteTaskRequest {
+  int64 id = 1;
+}
+
+message DeleteTaskResponse {
+  bool success = 1;
+}
+
+message GetTaskPagesRequest {
+  int64 task_id = 1;
+  int32 page = 2;
+  int32 size = 3;
+  string status = 4;
+}
+
+message GetTaskPagesResponse {
+  repeated CrawlPage pages = 1;
+  int64 total = 2;
+}
+
+message ParseSitemapRequest {
+  string url = 1;
+}
+
+message ParseSitemapResponse {
+  repeated SitemapEntry entries = 1;
+}
+
+message ParseRSSRequest {
+  string url = 1;
+}
+
+message ParseRSSResponse {
+  repeated RSSEntry entries = 1;
+}
+
+message CrawlTask {
+  int64 id = 1;
+  string name = 2;
+  string url = 3;
+  string crawl_type = 4;
+  int32 max_depth = 5;
+  int32 max_pages = 6;
+  int32 concurrency = 7;
+  int32 delay_ms = 8;
+  repeated string include_patterns = 9;
+  repeated string exclude_patterns = 10;
+  bool follow_links = 11;
+  bool respect_robots = 12;
+  string user_agent = 13;
+  string schedule = 14;
+  string status = 15;
+  int32 total_pages = 16;
+  int32 crawled_pages = 17;
+  int32 failed_pages = 18;
+  string error_message = 19;
+  google.protobuf.Timestamp started_at = 20;
+  google.protobuf.Timestamp completed_at = 21;
+  google.protobuf.Timestamp created_at = 22;
+  google.protobuf.Timestamp updated_at = 23;
+}
+
+message CrawlPage {
+  int64 id = 1;
+  int64 task_id = 2;
+  string url = 3;
+  string title = 4;
+  string content = 5;
+  string content_type = 6;
+  int32 status_code = 7;
+  string status = 8;
+  string error_message = 9;
+  int32 depth = 10;
+  string referer = 11;
+  int64 content_length = 12;
+  string encoding = 13;
+  google.protobuf.Timestamp crawled_at = 14;
+  google.protobuf.Timestamp created_at = 15;
+}
+
+message SitemapEntry {
+  string url = 1;
+  google.protobuf.Timestamp last_modified = 2;
+  string change_frequency = 3;
+  double priority = 4;
+}
+
+message RSSEntry {
+  string title = 1;
+  string link = 2;
+  string description = 3;
+  string content = 4;
+  string author = 5;
+  google.protobuf.Timestamp published_at = 6;
+  repeated string categories = 7;
+}

@@ -1,0 +1,173 @@
+syntax = "proto3";
+
+package searchx.index.v1;
+
+option go_package = "github.com/searchx/searchx/api/proto/index/v1";
+
+import "google/protobuf/timestamp.proto";
+
+// IndexService defines the index management service
+service IndexService {
+  // IndexContent indexes a content document
+  rpc IndexContent(IndexContentRequest) returns (IndexContentResponse);
+
+  // BulkIndexContent indexes multiple content documents
+  rpc BulkIndexContent(BulkIndexContentRequest) returns (BulkIndexContentResponse);
+
+  // RemoveContent removes a content from the index
+  rpc RemoveContent(RemoveContentRequest) returns (RemoveContentResponse);
+
+  // UpdateContent updates a content in the index
+  rpc UpdateContent(UpdateContentRequest) returns (UpdateContentResponse);
+
+  // IndexDocument indexes a document file
+  rpc IndexDocument(IndexDocumentRequest) returns (IndexDocumentResponse);
+
+  // RemoveDocument removes a document from the index
+  rpc RemoveDocument(RemoveDocumentRequest) returns (RemoveDocumentResponse);
+
+  // SyncIndex synchronizes the index with the database
+  rpc SyncIndex(SyncIndexRequest) returns (SyncIndexResponse);
+
+  // CreateIndex creates a new Elasticsearch index
+  rpc CreateIndex(CreateIndexRequest) returns (CreateIndexResponse);
+
+  // DeleteIndex deletes an Elasticsearch index
+  rpc DeleteIndex(DeleteIndexRequest) returns (DeleteIndexResponse);
+
+  // Reindex rebuilds the entire index
+  rpc Reindex(ReindexRequest) returns (ReindexResponse);
+
+  // GetIndexStatus returns the status of an index
+  rpc GetIndexStatus(GetIndexStatusRequest) returns (GetIndexStatusResponse);
+}
+
+message IndexContentRequest {
+  int64 content_id = 1;
+  string title = 2;
+  string content = 3;
+  string summary = 4;
+  string content_type = 5;
+  string author_id = 6;
+  string author_name = 7;
+  string category = 8;
+  repeated string tags = 9;
+  string source_url = 10;
+  google.protobuf.Timestamp published_at = 11;
+  map<string, string> metadata = 12;
+}
+
+message IndexContentResponse {
+  bool success = 1;
+  string document_id = 2;
+}
+
+message BulkIndexContentRequest {
+  repeated IndexContentRequest items = 1;
+}
+
+message BulkIndexContentResponse {
+  bool success = 1;
+  int32 indexed_count = 2;
+  int32 failed_count = 3;
+  repeated string errors = 4;
+}
+
+message RemoveContentRequest {
+  int64 content_id = 1;
+  string index_name = 2;
+}
+
+message RemoveContentResponse {
+  bool success = 1;
+}
+
+message UpdateContentRequest {
+  int64 content_id = 1;
+  map<string, string> fields = 2;
+  string index_name = 3;
+}
+
+message UpdateContentResponse {
+  bool success = 1;
+}
+
+message IndexDocumentRequest {
+  int64 document_id = 1;
+  string title = 2;
+  string content = 3;
+  string file_name = 4;
+  string file_type = 5;
+  string language = 6;
+  string author = 7;
+  int64 uploaded_by = 8;
+  google.protobuf.Timestamp created_at = 9;
+}
+
+message IndexDocumentResponse {
+  bool success = 1;
+  string document_id = 2;
+}
+
+message RemoveDocumentRequest {
+  int64 document_id = 1;
+}
+
+message RemoveDocumentResponse {
+  bool success = 1;
+}
+
+message SyncIndexRequest {
+  string index_name = 1;
+  google.protobuf.Timestamp since = 2;
+}
+
+message SyncIndexResponse {
+  bool success = 1;
+  int32 synced_count = 2;
+  int32 error_count = 3;
+}
+
+message CreateIndexRequest {
+  string index_name = 1;
+  string mapping_json = 2;
+  int32 shards = 3;
+  int32 replicas = 4;
+}
+
+message CreateIndexResponse {
+  bool success = 1;
+  string index_name = 2;
+}
+
+message DeleteIndexRequest {
+  string index_name = 1;
+}
+
+message DeleteIndexResponse {
+  bool success = 1;
+}
+
+message ReindexRequest {
+  string source_index = 1;
+  string target_index = 2;
+}
+
+message ReindexResponse {
+  bool success = 1;
+  int32 reindexed_count = 2;
+}
+
+message GetIndexStatusRequest {
+  string index_name = 1;
+}
+
+message GetIndexStatusResponse {
+  string index_name = 1;
+  string status = 2;
+  int64 doc_count = 3;
+  int64 store_size = 4;
+  int32 shards = 5;
+  int32 replicas = 6;
+  google.protobuf.Timestamp created_at = 7;
+}

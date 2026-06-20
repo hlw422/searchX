@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: searchx
+  labels:
+    app.kubernetes.io/name: searchx
+    app.kubernetes.io/part-of: searchx
+    app.kubernetes.io/managed-by: kubectl
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: searchx-monitoring
+  labels:
+    app.kubernetes.io/name: searchx-monitoring
+    app.kubernetes.io/part-of: searchx
+    app.kubernetes.io/managed-by: kubectl

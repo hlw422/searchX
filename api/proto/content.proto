@@ -1,0 +1,399 @@
+syntax = "proto3";
+
+package searchx.content.v1;
+
+option go_package = "github.com/searchx/searchx/api/proto/content/v1";
+
+import "google/protobuf/timestamp.proto";
+
+// ContentService defines the content management service
+service ContentService {
+  // CreateContent creates a new content
+  rpc CreateContent(CreateContentRequest) returns (CreateContentResponse);
+
+  // GetContent returns a content by ID
+  rpc GetContent(GetContentRequest) returns (GetContentResponse);
+
+  // GetContentBySlug returns a content by slug
+  rpc GetContentBySlug(GetContentBySlugRequest) returns (GetContentResponse);
+
+  // UpdateContent updates a content
+  rpc UpdateContent(UpdateContentRequest) returns (UpdateContentResponse);
+
+  // DeleteContent deletes a content
+  rpc DeleteContent(DeleteContentRequest) returns (DeleteContentResponse);
+
+  // ListContents returns a list of contents
+  rpc ListContents(ListContentsRequest) returns (ListContentsResponse);
+
+  // LikeContent likes a content
+  rpc LikeContent(LikeContentRequest) returns (LikeContentResponse);
+
+  // UnlikeContent unlikes a content
+  rpc UnlikeContent(UnlikeContentRequest) returns (UnlikeContentResponse);
+
+  // FavoriteContent favorites a content
+  rpc FavoriteContent(FavoriteContentRequest) returns (FavoriteContentResponse);
+
+  // UnfavoriteContent unfavorites a content
+  rpc UnfavoriteContent(UnfavoriteContentRequest) returns (UnfavoriteContentResponse);
+
+  // CreateCategory creates a new category
+  rpc CreateCategory(CreateCategoryRequest) returns (CreateCategoryResponse);
+
+  // ListCategories returns all categories
+  rpc ListCategories(ListCategoriesRequest) returns (ListCategoriesResponse);
+
+  // UpdateCategory updates a category
+  rpc UpdateCategory(UpdateCategoryRequest) returns (UpdateCategoryResponse);
+
+  // DeleteCategory deletes a category
+  rpc DeleteCategory(DeleteCategoryRequest) returns (DeleteCategoryResponse);
+
+  // CreateTag creates a new tag
+  rpc CreateTag(CreateTagRequest) returns (CreateTagResponse);
+
+  // ListTags returns popular tags
+  rpc ListTags(ListTagsRequest) returns (ListTagsResponse);
+
+  // CreateComment creates a new comment
+  rpc CreateComment(CreateCommentRequest) returns (CreateCommentResponse);
+
+  // ListComments returns comments for a content
+  rpc ListComments(ListCommentsRequest) returns (ListCommentsResponse);
+
+  // DeleteComment deletes a comment
+  rpc DeleteComment(DeleteCommentRequest) returns (DeleteCommentResponse);
+
+  // UploadDocument uploads a document
+  rpc UploadDocument(UploadDocumentRequest) returns (UploadDocumentResponse);
+}
+
+message CreateContentRequest {
+  string title = 1;
+  string summary = 2;
+  string content = 3;
+  string content_type = 4;
+  string status = 5;
+  string visibility = 6;
+  int64 author_id = 7;
+  int64 category_id = 8;
+  repeated string tags = 9;
+  string featured_image = 10;
+  string source_url = 11;
+  string source_type = 12;
+  bool is_featured = 13;
+  bool is_sticky = 14;
+}
+
+message CreateContentResponse {
+  Content content = 1;
+}
+
+message GetContentRequest {
+  int64 id = 1;
+}
+
+message GetContentBySlugRequest {
+  string slug = 1;
+}
+
+message GetContentResponse {
+  Content content = 1;
+}
+
+message UpdateContentRequest {
+  int64 id = 1;
+  string title = 2;
+  string summary = 3;
+  string content = 4;
+  string status = 5;
+  string visibility = 6;
+  int64 category_id = 7;
+  repeated string tags = 8;
+  string featured_image = 9;
+  bool is_featured = 10;
+  bool is_sticky = 11;
+}
+
+message UpdateContentResponse {
+  Content content = 1;
+}
+
+message DeleteContentRequest {
+  int64 id = 1;
+  int64 user_id = 2;
+}
+
+message DeleteContentResponse {
+  bool success = 1;
+}
+
+message ListContentsRequest {
+  int32 page = 1;
+  int32 size = 2;
+  string status = 3;
+  string content_type = 4;
+  int64 category_id = 5;
+  int64 author_id = 6;
+  string keyword = 7;
+  string sort = 8;
+}
+
+message ListContentsResponse {
+  repeated Content items = 1;
+  int64 total = 2;
+  int32 page = 3;
+  int32 size = 4;
+}
+
+message LikeContentRequest {
+  int64 content_id = 1;
+  int64 user_id = 2;
+}
+
+message LikeContentResponse {
+  bool success = 1;
+  int64 like_count = 2;
+}
+
+message UnlikeContentRequest {
+  int64 content_id = 1;
+  int64 user_id = 2;
+}
+
+message UnlikeContentResponse {
+  bool success = 1;
+  int64 like_count = 2;
+}
+
+message FavoriteContentRequest {
+  int64 content_id = 1;
+  int64 user_id = 2;
+}
+
+message FavoriteContentResponse {
+  bool success = 1;
+}
+
+message UnfavoriteContentRequest {
+  int64 content_id = 1;
+  int64 user_id = 2;
+}
+
+message UnfavoriteContentResponse {
+  bool success = 1;
+}
+
+message CreateCategoryRequest {
+  string name = 1;
+  string description = 2;
+  int64 parent_id = 3;
+  string icon = 4;
+  string color = 5;
+  int32 sort_order = 6;
+}
+
+message CreateCategoryResponse {
+  Category category = 1;
+}
+
+message ListCategoriesRequest {
+  bool tree = 1;
+  bool active_only = 2;
+}
+
+message ListCategoriesResponse {
+  repeated Category categories = 1;
+}
+
+message UpdateCategoryRequest {
+  int64 id = 1;
+  string name = 2;
+  string description = 3;
+  int64 parent_id = 4;
+  string icon = 5;
+  string color = 6;
+  int32 sort_order = 7;
+  bool is_active = 8;
+}
+
+message UpdateCategoryResponse {
+  Category category = 1;
+}
+
+message DeleteCategoryRequest {
+  int64 id = 1;
+}
+
+message DeleteCategoryResponse {
+  bool success = 1;
+}
+
+message CreateTagRequest {
+  string name = 1;
+  string description = 2;
+  string color = 3;
+}
+
+message CreateTagResponse {
+  Tag tag = 1;
+}
+
+message ListTagsRequest {
+  int32 limit = 1;
+  bool popular = 2;
+}
+
+message ListTagsResponse {
+  repeated Tag tags = 1;
+}
+
+message CreateCommentRequest {
+  int64 content_id = 1;
+  int64 user_id = 2;
+  int64 parent_id = 3;
+  string content = 4;
+}
+
+message CreateCommentResponse {
+  Comment comment = 1;
+}
+
+message ListCommentsRequest {
+  int64 content_id = 1;
+  int32 page = 2;
+  int32 size = 3;
+}
+
+message ListCommentsResponse {
+  repeated Comment items = 1;
+  int64 total = 2;
+}
+
+message DeleteCommentRequest {
+  int64 id = 1;
+  int64 user_id = 2;
+}
+
+message DeleteCommentResponse {
+  bool success = 1;
+}
+
+message UploadDocumentRequest {
+  string title = 1;
+  string file_name = 2;
+  bytes file_data = 3;
+  string mime_type = 4;
+  int64 uploaded_by = 5;
+}
+
+message UploadDocumentResponse {
+  Document document = 1;
+}
+
+// Messages
+message Content {
+  int64 id = 1;
+  string uuid = 2;
+  string title = 3;
+  string slug = 4;
+  string summary = 5;
+  string content = 6;
+  string content_type = 7;
+  string status = 8;
+  string visibility = 9;
+  int64 author_id = 10;
+  int64 category_id = 11;
+  string featured_image = 12;
+  string source_url = 13;
+  string source_type = 14;
+  int32 word_count = 15;
+  int32 reading_time = 16;
+  int64 view_count = 17;
+  int64 like_count = 18;
+  int64 comment_count = 19;
+  int64 favorite_count = 20;
+  bool is_featured = 21;
+  bool is_sticky = 22;
+  google.protobuf.Timestamp published_at = 23;
+  google.protobuf.Timestamp created_at = 24;
+  google.protobuf.Timestamp updated_at = 25;
+  UserSummary author = 26;
+  Category category = 27;
+  repeated Tag tags = 28;
+}
+
+message UserSummary {
+  int64 id = 1;
+  string username = 2;
+  string nickname = 3;
+  string avatar = 4;
+}
+
+message Category {
+  int64 id = 1;
+  string uuid = 2;
+  string name = 3;
+  string slug = 4;
+  string description = 5;
+  int64 parent_id = 6;
+  int32 level = 7;
+  string path = 8;
+  string icon = 9;
+  string color = 10;
+  int32 sort_order = 11;
+  int64 content_count = 12;
+  bool is_active = 13;
+  google.protobuf.Timestamp created_at = 14;
+  google.protobuf.Timestamp updated_at = 15;
+  repeated Category children = 16;
+}
+
+message Tag {
+  int64 id = 1;
+  string uuid = 2;
+  string name = 3;
+  string slug = 4;
+  string description = 5;
+  string color = 6;
+  int64 content_count = 7;
+  bool is_active = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+}
+
+message Comment {
+  int64 id = 1;
+  string uuid = 2;
+  int64 content_id = 3;
+  int64 user_id = 4;
+  int64 parent_id = 5;
+  string content = 6;
+  string status = 7;
+  int64 like_count = 8;
+  google.protobuf.Timestamp created_at = 9;
+  google.protobuf.Timestamp updated_at = 10;
+  UserSummary user = 11;
+  repeated Comment children = 12;
+}
+
+message Document {
+  int64 id = 1;
+  string uuid = 2;
+  string title = 3;
+  string file_name = 4;
+  string file_path = 5;
+  int64 file_size = 6;
+  string file_type = 7;
+  string mime_type = 8;
+  string content = 9;
+  int32 page_count = 10;
+  string language = 11;
+  string author = 12;
+  int64 uploaded_by = 13;
+  string status = 14;
+  google.protobuf.Timestamp indexed_at = 15;
+  google.protobuf.Timestamp created_at = 16;
+  google.protobuf.Timestamp updated_at = 17;
+}
